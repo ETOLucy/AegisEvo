@@ -36,4 +36,6 @@ pub enum DomainError {
     LineageProvenanceMismatch,
     #[error("candidate has conflicting immutable archive evidence: {0}")]
     ArchiveEvidenceConflict(String),
+    #[error("invalid statistical input: {0}")]
+    StatisticalInput(String),
 }

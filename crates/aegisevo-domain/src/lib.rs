@@ -5,6 +5,7 @@ mod genome;
 mod lineage;
 mod patch;
 mod pathology;
+mod statistics;
 
 pub use archive::{
     AdmissionDecision, ArchiveNicheKey, ArchivePolicy, EvaluationEvidence, QualityArchive,
@@ -16,3 +17,7 @@ pub use genome::{CandidateGenomeV1, TargetContractV1};
 pub use lineage::{CandidateRecord, LineageDag, LineageEdge};
 pub use patch::{ProposalKind, StructuredPatchV1, apply_structured_patch};
 pub use pathology::{FailurePathologyV1, FailureWhereV1, FailureWhyV1, primary_pathology};
+pub use statistics::{
+    AdjustedComparison, BootstrapConfig, PairwiseDecision, RawComparison, holm_adjust,
+    paired_bootstrap,
+};

@@ -9,6 +9,8 @@ dependencies = [
  "hex",
  "json-patch",
  "proptest",
+ "rand",
+ "rand_chacha",
  "serde",
  "serde_json",
  "sha2",

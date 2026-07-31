@@ -541,7 +541,7 @@ git commit -m "feat: add pathology quality archive"
   -> Result<PairwiseDecision, DomainError>` and
   `holm_adjust(family: &[RawComparison]) -> Vec<AdjustedComparison>`.
 
-- [ ] **Step 1: Write failing deterministic bootstrap tests**
+- [x] **Step 1: Write failing deterministic bootstrap tests**
 
 Cover identical inputs, clear improvement, insufficient effect, mismatched case counts, non-finite
 values, and a challenger with a safety veto.
@@ -555,33 +555,33 @@ fn paired_bootstrap_is_reproducible_for_the_same_seed() {
 }
 ```
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-domain --test statistics
 ```
 
-- [ ] **Step 3: Implement deterministic paired bootstrap**
+- [x] **Step 3: Implement deterministic paired bootstrap**
 
 Calculate case-level challenger-minus-champion differences. Use `ChaCha8Rng::seed_from_u64`,
 10,000 resamples, replacement sampling, a sorted bootstrap distribution, and deterministic 2.5% /
 97.5% indexes. Pass only when the lower bound is strictly greater than the configured minimum
 effect and no hard veto exists.
 
-- [ ] **Step 4: Implement Holm correction**
+- [x] **Step 4: Implement Holm correction**
 
 Sort raw p-values ascending with candidate ID as the tie break. Compare each to
 `alpha / (family_size - rank)` and enforce step-down rejection. Return results in candidate-ID
 order.
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 ```powershell
 cargo test -p aegisevo-domain --test statistics
 cargo test -p aegisevo-domain
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add crates/aegisevo-domain
