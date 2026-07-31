@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CandidateGenomeV1",
+  "type": "object",
+  "properties": {
+    "code_artifacts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "context_modules": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "coordination_protocol": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "graph": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "harness_parameters": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "metadata": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "model_routing": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "prompts": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "retrieval_policy": {
+      "type": "object",
+      "additionalProperties": true
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "skills": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "target_contract": {
+      "$ref": "#/$defs/TargetContractV1"
+    },
+    "tool_policy": {
+      "type": "object",
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "target_contract",
+    "graph",
+    "prompts",
+    "context_modules",
+    "skills",
+    "tool_policy",
+    "retrieval_policy",
+    "model_routing",
+    "harness_parameters",
+    "code_artifacts",
+    "coordination_protocol",
+    "metadata"
+  ],
+  "$defs": {
+    "TargetContractV1": {
+      "type": "object",
+      "properties": {
+        "contract_version": {
+          "type": "string"
+        },
+        "target_pack_id": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target_pack_id",
+        "contract_version"
+      ]
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "schema_version": "1",
+  "target_contract": {
+    "target_pack_id": "repoaegis-v1",
+    "contract_version": "repoaegis-harness/v1"
+  },
+  "graph": [
+    "research",
+    "planning",
+    "verification"
+  ],
+  "prompts": {
+    "system": "inspect evidence"
+  },
+  "context_modules": {},
+  "skills": {},
+  "tool_policy": {
+    "approval_required": true
+  },
+  "retrieval_policy": {
+    "top_k": 10
+  },
+  "model_routing": {},
+  "harness_parameters": {
+    "max_iterations": 3
+  },
+  "code_artifacts": {},
+  "coordination_protocol": {},
+  "metadata": {
+    "owner": "aegisevo"
+  },
+  "sealed_ground_truth_path": "forbidden"
+}

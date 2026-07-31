@@ -692,12 +692,12 @@ git commit -m "feat: govern candidate promotion transitions"
 - Produces: committed JSON Schemas, compatibility fixtures, `export_contracts(output_dir)`, Python
   `CandidateGenomeV1`, and Python `candidate_id`.
 
-- [ ] **Step 1: Write failing Rust schema test**
+- [x] **Step 1: Write failing Rust schema test**
 
 Assert `CandidateGenomeV1` exports a schema titled `CandidateGenomeV1`, rejects unknown top-level
 fields, requires `schema_version`, and round-trips the valid fixture.
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-protocol
@@ -705,13 +705,13 @@ cargo test -p aegisevo-protocol
 
 Expected: Cargo reports the missing crate.
 
-- [ ] **Step 3: Implement Rust schema exporter**
+- [x] **Step 3: Implement Rust schema exporter**
 
 Derive `JsonSchema` on wire types. Export pretty, deterministically ordered JSON followed by one LF.
 Add `EvaluationObservationV1` with all fields from the design, using bounded strings and vectors at
 domain validation time.
 
-- [ ] **Step 4: Write failing Python parity tests**
+- [x] **Step 4: Write failing Python parity tests**
 
 ```python
 def test_python_candidate_digest_matches_rust_fixture() -> None:
@@ -722,7 +722,7 @@ def test_python_candidate_digest_matches_rust_fixture() -> None:
 
 Also assert unknown fields and the invalid fixture are rejected.
 
-- [ ] **Step 5: Run and verify RED**
+- [x] **Step 5: Run and verify RED**
 
 ```powershell
 python -m pytest python/tests -q
@@ -730,13 +730,13 @@ python -m pytest python/tests -q
 
 Expected: import fails because the Python package is absent.
 
-- [ ] **Step 6: Implement Python contract mirror**
+- [x] **Step 6: Implement Python contract mirror**
 
 Use Pydantic strict models with `extra="forbid"`, `frozen=True`, and aliases matching JSON exactly.
 Canonicalize with `json.dumps(..., sort_keys=True, separators=(",", ":"), ensure_ascii=False,
 allow_nan=False).encode("utf-8")`.
 
-- [ ] **Step 7: Export and compare contracts**
+- [x] **Step 7: Export and compare contracts**
 
 ```powershell
 cargo test -p aegisevo-protocol
@@ -745,7 +745,7 @@ python -m ruff check python
 python -m mypy python/aegisevo_evaluator
 ```
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add crates/aegisevo-protocol contracts python

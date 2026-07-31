@@ -1,0 +1,57 @@
+use std::fs;
+
+use aegisevo_domain::{CandidateGenomeV1, candidate_id};
+use aegisevo_protocol::export_contracts;
+use serde_json::Value;
+
+const VALID_FIXTURE: &str = include_str!("../../../contracts/v1/fixtures/candidate-valid.json");
+const INVALID_FIXTURE: &str =
+    include_str!("../../../contracts/v1/fixtures/candidate-invalid-path.json");
+const EXPECTED_DIGEST: &str = include_str!("../../../contracts/v1/fixtures/candidate-valid.digest");
+
+#[test]
+fn candidate_schema_is_strict_versioned_and_deterministic() {
+    let output = tempfile::tempdir().expect("temporary directory should be available");
+    export_contracts(output.path()).expect("contracts should export");
+
+    let schema_path = output.path().join("candidate-genome.schema.json");
+    let bytes = fs::read(&schema_path).expect("candidate schema should exist");
+    assert!(bytes.ends_with(b"\n"));
+    let schema: Value = serde_json::from_slice(&bytes).expect("schema should be valid JSON");
+    assert_eq!(schema["title"], "CandidateGenomeV1");
+    assert_eq!(schema["additionalProperties"], false);
+    assert!(
+        schema["required"]
+            .as_array()
+            .expect("required should be an array")
+            .contains(&Value::String("schema_version".to_owned()))
+    );
+
+    let second = tempfile::tempdir().expect("second temporary directory should be available");
+    export_contracts(second.path()).expect("second export should succeed");
+    assert_eq!(
+        bytes,
+        fs::read(second.path().join("candidate-genome.schema.json"))
+            .expect("second schema should exist")
+    );
+}
+
+#[test]
+fn candidate_fixture_round_trips_and_matches_digest() {
+    let candidate: CandidateGenomeV1 =
+        serde_json::from_str(VALID_FIXTURE).expect("valid fixture should deserialize");
+    let round_trip =
+        serde_json::to_value(&candidate).expect("candidate should serialize after validation");
+    let source: Value = serde_json::from_str(VALID_FIXTURE).expect("fixture should be valid JSON");
+
+    assert_eq!(round_trip, source);
+    assert_eq!(
+        candidate_id(&candidate).expect("candidate should hash"),
+        EXPECTED_DIGEST.trim()
+    );
+}
+
+#[test]
+fn candidate_fixture_rejects_unknown_path_field() {
+    assert!(serde_json::from_str::<CandidateGenomeV1>(INVALID_FIXTURE).is_err());
+}
