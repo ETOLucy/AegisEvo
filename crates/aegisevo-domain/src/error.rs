@@ -18,4 +18,20 @@ pub enum DomainError {
     UnsupportedPatchOperation { operation: String },
     #[error("failed to apply structured patch: {0}")]
     PatchApplication(String),
+    #[error("candidate already exists: {0}")]
+    CandidateAlreadyExists(String),
+    #[error("candidate not found: {0}")]
+    CandidateNotFound(String),
+    #[error("lineage would contain a cycle")]
+    LineageCycle,
+    #[error("duplicate lineage parent: {0}")]
+    DuplicateLineageParent(String),
+    #[error("expected {expected} lineage edges, received {actual}")]
+    InvalidLineageEdgeCount { expected: usize, actual: usize },
+    #[error("lineage edges must use one proposal kind")]
+    MixedLineageOperation,
+    #[error("lineage edge child {actual} does not match candidate {expected}")]
+    LineageChildMismatch { expected: String, actual: String },
+    #[error("lineage edge provenance does not match the candidate record")]
+    LineageProvenanceMismatch,
 }

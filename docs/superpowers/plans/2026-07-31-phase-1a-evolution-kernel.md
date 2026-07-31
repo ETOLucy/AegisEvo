@@ -337,7 +337,7 @@ git commit -m "feat: validate structured candidate patches"
 - Produces: `CandidateRecord`, `LineageEdge`, `LineageDag::insert_candidate`,
   `LineageDag::ancestors`, and `LineageDag::children`.
 
-- [ ] **Step 1: Write failing append-only and cycle tests**
+- [x] **Step 1: Write failing append-only and cycle tests**
 
 ```rust
 #[test]
@@ -384,19 +384,19 @@ The test file defines complete `fixture_record`, `fixture_edge`, and `fixture_tw
 constructors. The public API only accepts edges while inserting a previously unseen child, making
 cycles impossible by construction after self-parenting and ancestor checks pass.
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-domain --test lineage
 ```
 
-- [ ] **Step 3: Implement the DAG**
+- [x] **Step 3: Implement the DAG**
 
 Store records, parent sets, and child sets in `BTreeMap`/`BTreeSet`. Seed candidates have no
 parents, mutations exactly one, crossovers exactly two. Reject missing parents, duplicate parents,
 self-parenting, cycles, and an existing ID with non-identical provenance.
 
-- [ ] **Step 4: Add property test for acyclicity**
+- [x] **Step 4: Add property test for acyclicity**
 
 Generate bounded insertion sequences with `proptest`; after every accepted insertion, assert no
 candidate appears in its own ancestor set.
@@ -425,14 +425,14 @@ proptest! {
 }
 ```
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 ```powershell
 cargo test -p aegisevo-domain lineage
 cargo test -p aegisevo-domain
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add crates/aegisevo-domain
