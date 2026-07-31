@@ -452,7 +452,7 @@ git commit -m "feat: add immutable candidate lineage"
   `EvaluationEvidence`, `ArchivePolicy`, `QualityArchive::admit`.
 - Consumes: candidate and target IDs.
 
-- [ ] **Step 1: Write failing dominance and safety tests**
+- [x] **Step 1: Write failing dominance and safety tests**
 
 Test that:
 
@@ -496,32 +496,32 @@ fn complementary_non_dominated_candidates_share_a_niche() {
 }
 ```
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-domain --test archive
 ```
 
-- [ ] **Step 3: Implement versioned pathology types**
+- [x] **Step 3: Implement versioned pathology types**
 
 Serialize enum values in `snake_case`. `FailurePathologyV1` includes taxonomy version `"1"`, one
 `where`, one `why`, and bounded evidence references. Implement the exact precedence order in the
 design specification.
 
-- [ ] **Step 4: Implement archive admission**
+- [x] **Step 4: Implement archive admission**
 
 Use a niche key of target pack, taxonomy version, `where`, and `why`. Reject mismatched target or
 evaluator digests, incomplete evidence, verifier failure, or nonzero disqualifying safety findings.
 Maintain a bounded Pareto set across task success, safety, cost, latency, and capability coverage.
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 ```powershell
 cargo test -p aegisevo-domain --test archive
 cargo test -p aegisevo-domain
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add crates/aegisevo-domain

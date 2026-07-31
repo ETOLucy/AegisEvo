@@ -34,4 +34,6 @@ pub enum DomainError {
     LineageChildMismatch { expected: String, actual: String },
     #[error("lineage edge provenance does not match the candidate record")]
     LineageProvenanceMismatch,
+    #[error("candidate has conflicting immutable archive evidence: {0}")]
+    ArchiveEvidenceConflict(String),
 }

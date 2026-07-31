@@ -1,11 +1,18 @@
+mod archive;
 mod canonical;
 mod error;
 mod genome;
 mod lineage;
 mod patch;
+mod pathology;
 
+pub use archive::{
+    AdmissionDecision, ArchiveNicheKey, ArchivePolicy, EvaluationEvidence, QualityArchive,
+    QualityVector,
+};
 pub use canonical::{candidate_id, canonical_json};
 pub use error::DomainError;
 pub use genome::{CandidateGenomeV1, TargetContractV1};
 pub use lineage::{CandidateRecord, LineageDag, LineageEdge};
 pub use patch::{ProposalKind, StructuredPatchV1, apply_structured_patch};
+pub use pathology::{FailurePathologyV1, FailureWhereV1, FailureWhyV1, primary_pathology};

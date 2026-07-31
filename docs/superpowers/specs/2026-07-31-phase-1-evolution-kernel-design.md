@@ -258,7 +258,20 @@ why in {
 
 Each evaluation records zero or more pathologies with evidence references. The primary pathology
 used for archive placement is selected by a deterministic precedence table stored with the
-taxonomy version.
+taxonomy version. Taxonomy version `1` selects the earliest causal stage first:
+
+```text
+intake < research < planning < coding < verification < review < publication
+```
+
+For the same stage, directly verifiable causes precede inferred causes:
+
+```text
+policy_denial < tool_misuse < execution_failure < evaluator_disagreement
+< context_loss < knowledge_gap
+```
+
+Canonical evidence-reference order is the final tie-break.
 
 ### Quality Vector
 
