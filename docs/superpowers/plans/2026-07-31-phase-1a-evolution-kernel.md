@@ -115,7 +115,7 @@ scripts/check_docs.py
   `candidate_id(&CandidateGenomeV1) -> Result<String, DomainError>`.
 - Consumes: no project interfaces.
 
-- [ ] **Step 1: Create workspace configuration**
+- [x] **Step 1: Create workspace configuration**
 
 Use a workspace with resolver `2`, edition `2024`, `rust-version = "1.97"`, and shared dependencies:
 
@@ -144,9 +144,10 @@ sha2 = "0.10"
 thiserror = "2"
 ```
 
-Set `rust-toolchain.toml` to channel `1.97.1` with `rustfmt` and `clippy`.
+Set `rust-toolchain.toml` to channel `1.97.1` with `rustfmt` and `clippy`; rustup selects the host
+target so the same repository configuration works on Windows and Linux.
 
-- [ ] **Step 2: Write failing canonical identity tests**
+- [x] **Step 2: Write failing canonical identity tests**
 
 Test that differently ordered maps produce identical bytes and IDs, a changed prompt changes the
 ID, and IDs match `^cand_[a-f0-9]{64}$`:
@@ -163,7 +164,7 @@ fn candidate_identity_is_canonical_and_content_addressed() {
 }
 ```
 
-- [ ] **Step 3: Run the test and verify RED**
+- [x] **Step 3: Run the test and verify RED**
 
 Run:
 
@@ -174,7 +175,7 @@ cargo test -p aegisevo-domain --test canonical
 Expected: compilation fails because `CandidateGenomeV1`, `canonical_json`, and `candidate_id` do not
 exist.
 
-- [ ] **Step 4: Implement the minimal canonical domain**
+- [x] **Step 4: Implement the minimal canonical domain**
 
 Use `BTreeMap<String, String>` for textual maps and `BTreeMap<String, serde_json::Value>` for
 versioned parameters. Serialize through `serde_json::to_value`, recursively rebuild objects in
@@ -202,7 +203,7 @@ pub struct CandidateGenomeV1 {
 }
 ```
 
-- [ ] **Step 5: Run domain tests and Clippy**
+- [x] **Step 5: Run domain tests and Clippy**
 
 ```powershell
 cargo test -p aegisevo-domain --test canonical
@@ -211,7 +212,7 @@ cargo clippy -p aegisevo-domain --all-targets -- -D warnings
 
 Expected: all tests pass and Clippy reports no warnings.
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add Cargo.toml rust-toolchain.toml .gitignore .gitattributes crates/aegisevo-domain
