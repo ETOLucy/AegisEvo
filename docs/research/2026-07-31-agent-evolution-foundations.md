@@ -219,4 +219,3 @@ microVM runner with no default network and explicit resource limits.
 | S15 | Ray remote task execution and retry behavior | [Ray tasks](https://docs.ray.io/en/latest/ray-core/tasks.html) | current documentation | 2026-07-31 | A | Exact version will be locked during implementation |
 | S16 | Wasmtime sandboxing and capability-based WASI filesystem access | [Wasmtime security](https://docs.wasmtime.dev/security.html) | current documentation | 2026-07-31 | A | Does not replace container/microVM isolation for native code |
 | S17 | GEPA supports textual artifacts, traces, mutation, and Pareto selection | [GEPA repository](https://github.com/gepa-ai/gepa) | current repository | 2026-07-31 | A | Integration API must be version-pinned |
-

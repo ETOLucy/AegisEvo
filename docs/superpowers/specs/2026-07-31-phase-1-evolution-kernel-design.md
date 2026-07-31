@@ -646,4 +646,3 @@ The AegisEvo repository must not contain:
 The evidence and adoption decisions are recorded in
 [`docs/research/2026-07-31-agent-evolution-foundations.md`](../../research/2026-07-31-agent-evolution-foundations.md).
 Accepted-paper status and preprint status must remain qualified as recorded there.
-
