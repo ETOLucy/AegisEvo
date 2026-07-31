@@ -960,7 +960,7 @@ git commit -m "docs: publish phase 1a evidence and architecture"
 - Consumes: repository tree, Git history, generated evidence, and Phase 1A specification.
 - Produces: publication-safety test and evidence-backed release report.
 
-- [ ] **Step 1: Write failing publication-safety tests**
+- [x] **Step 1: Write failing publication-safety tests**
 
 Test tracked and non-ignored files for:
 
@@ -993,13 +993,13 @@ def test_scanner_detects_forbidden_shapes(tmp_path: Path, value: str) -> None:
     assert len(findings) == 1
 ```
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 python -m pytest python/tests/test_publication_safety.py -q
 ```
 
-- [ ] **Step 3: Implement scanner and threat model**
+- [x] **Step 3: Implement scanner and threat model**
 
 Extend `scripts/check_docs.py` or add a focused scanner module. The threat model covers candidate
 patch abuse, archive poisoning, ground-truth exfiltration, evaluator collusion, cross-tenant access,
@@ -1014,7 +1014,7 @@ FORBIDDEN_PATTERNS = {
 }
 ```
 
-- [ ] **Step 4: Run dependency and publication checks**
+- [x] **Step 4: Run dependency and publication checks**
 
 ```powershell
 cargo audit
@@ -1028,17 +1028,22 @@ git diff --check
 If `cargo-audit` or `pip-audit` is unavailable, install the pinned tool through the temporary
 process-level proxy and record its version in the release report.
 
-- [ ] **Step 5: Write release report from fresh evidence**
+- [x] **Step 5: Write release report from fresh evidence**
 
 Record exact command versions, test counts, demo digest, candidate/case/niche counts, known
 limitations, and the fact that no live-model quality claim has been measured.
 
-- [ ] **Step 6: Final full verification**
+- [x] **Step 6: Final full verification**
 
 Run the complete Task 9 gate again plus dependency audits. Inspect tracked and untracked files and
 the exact commit diff.
 
-- [ ] **Step 7: Commit**
+Local verification completed with one explicit release exception: the execution policy blocked the
+Python vulnerability-service query because it would send project dependency metadata externally.
+The fixed `pip-audit` version, rejected attempt, and CI follow-up gate are recorded in the release
+report; no bypass was attempted.
+
+- [x] **Step 7: Commit**
 
 ```powershell
 git add docs .gitignore scripts python/tests/test_publication_safety.py

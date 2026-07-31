@@ -10,10 +10,14 @@ htmlcov/
 dist/
 build/
 *.egg-info/
+.generated-contracts/
 .env
 .env.*
 !.env.example
 artifacts/
 sealed/
 hidden/
+trajectories/
+model_outputs/
+*.jsonl
 *.log

@@ -63,3 +63,30 @@ jobs:
         run: |
           python scripts/check_docs.py --generated-contracts .generated-contracts
           python scripts/check_docs.py
+
+  dependency-audit:
+    name: Dependency audit
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Rust 1.97.1
+        run: rustup toolchain install 1.97.1 --profile minimal
+
+      - name: Install pinned auditors
+        run: |
+          cargo install cargo-audit --locked --version 0.22.2
+          python -m pip install pip-audit==2.10.1
+
+      - name: Audit Rust dependencies
+        run: cargo audit
+
+      - name: Audit Python dependencies
+        run: python -m pip_audit python --strict --progress-spinner off

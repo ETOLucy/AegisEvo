@@ -104,4 +104,7 @@ and approval gates, and the demo runs without credentials or target-repository w
 an external pinned target descriptor; its source, private documentation, and brand assets are not
 copied into this repository.
 
+See the [Phase 1A threat model](docs/threat-model.md) and
+[release report](docs/phase-1a-release-report.md) for residual risks and gate evidence.
+
 Licensed under the [Apache License 2.0](LICENSE).

@@ -6,6 +6,7 @@ import re
 import subprocess
 import sys
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
@@ -26,6 +27,21 @@ FORBIDDEN_PATTERNS = {
     "private loopback proxy": re.compile(r"http://127\.0\.0\.1:\d+"),
     "private Windows user path": re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+"),
 }
+MAX_PUBLICATION_FILE_BYTES = 5_000_000
+FORBIDDEN_PAYLOAD_DIRECTORIES = {
+    "hidden",
+    "model-output",
+    "model-outputs",
+    "model_outputs",
+    "sealed",
+    "trajectories",
+}
+
+
+@dataclass(frozen=True)
+class PublicationFinding:
+    path: Path
+    kind: str
 
 
 def load_json_object(path: Path) -> dict[str, object]:
@@ -119,6 +135,65 @@ def check_forbidden_content(markdown_files: Iterable[Path], root: Path) -> list[
     return errors
 
 
+def scan_paths(
+    paths: Iterable[Path],
+    *,
+    root: Path | None = None,
+) -> list[PublicationFinding]:
+    findings: list[PublicationFinding] = []
+    for path in sorted(paths):
+        if not path.is_file():
+            continue
+        relative = path.relative_to(root) if root is not None else Path(path.name)
+        lowered_parts = {part.lower() for part in relative.parts}
+        lowered_name = relative.name.lower()
+        if (
+            lowered_name == ".env"
+            or lowered_name.startswith(".env.")
+            and lowered_name != ".env.example"
+        ):
+            findings.append(PublicationFinding(path, "environment file"))
+            continue
+        forbidden_directories = lowered_parts & FORBIDDEN_PAYLOAD_DIRECTORIES
+        if forbidden_directories:
+            kind = ", ".join(sorted(forbidden_directories))
+            findings.append(PublicationFinding(path, f"forbidden payload path: {kind}"))
+            continue
+
+        data = path.read_bytes()
+        if len(data) > MAX_PUBLICATION_FILE_BYTES:
+            findings.append(PublicationFinding(path, "oversized publication file"))
+            continue
+        content = data.decode("utf-8", errors="ignore")
+        for kind, pattern in FORBIDDEN_PATTERNS.items():
+            if pattern.search(content):
+                findings.append(PublicationFinding(path, kind))
+                break
+    return findings
+
+
+def scan_publication_tree(root: Path) -> list[PublicationFinding]:
+    command = [
+        "git",
+        "-c",
+        f"safe.directory={root.resolve().as_posix()}",
+        "ls-files",
+        "-z",
+        "--cached",
+        "--others",
+        "--exclude-standard",
+    ]
+    result = subprocess.run(command, cwd=root, check=False, capture_output=True)
+    if result.returncode != 0:
+        raise RuntimeError("git could not enumerate the publication tree")
+    paths = [
+        root / Path(raw_path.decode("utf-8"))
+        for raw_path in result.stdout.split(b"\0")
+        if raw_path
+    ]
+    return scan_paths(paths, root=root)
+
+
 def check_contract_tree_clean(root: Path) -> list[str]:
     commands = [
         ["git", "diff", "--quiet", "--", "contracts/v1"],
@@ -156,6 +231,10 @@ def run(generated_contracts: Path | None = None) -> list[str]:
     errors.extend(check_relative_links(markdown_files, REPOSITORY_ROOT))
     errors.extend(check_workspace_documentation(architecture, REPOSITORY_ROOT))
     errors.extend(check_forbidden_content(markdown_files, REPOSITORY_ROOT))
+    errors.extend(
+        f"{finding.path.relative_to(REPOSITORY_ROOT).as_posix()} contains {finding.kind}"
+        for finding in scan_publication_tree(REPOSITORY_ROOT)
+    )
     errors.extend(check_contract_tree_clean(REPOSITORY_ROOT))
     if generated_contracts is not None:
         errors.extend(
