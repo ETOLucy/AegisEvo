@@ -232,7 +232,7 @@ git commit -m "feat: add canonical candidate identity"
   `apply_structured_patch(parents: &[CandidateGenomeV1], patch: &StructuredPatchV1,
   allowed_roots: &BTreeSet<String>) -> Result<CandidateGenomeV1, DomainError>`.
 
-- [ ] **Step 1: Write failing mutation tests**
+- [x] **Step 1: Write failing mutation tests**
 
 Cover:
 
@@ -285,7 +285,7 @@ expected pathology, and budget estimates.
 The test file defines `fixture_genome`, `fixture_mutation`, `fixture_crossover`, and `allowed_roots`
 as complete valid values; helpers may not bypass production validation.
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-domain --test patch
@@ -293,14 +293,14 @@ cargo test -p aegisevo-domain --test patch
 
 Expected: compilation fails because the patch module does not exist.
 
-- [ ] **Step 3: Implement minimal structured patch validation**
+- [x] **Step 3: Implement minimal structured patch validation**
 
 Parse patch operations with `json_patch::Patch`. Decode JSON Pointer escape sequences before checking
 the first path segment. Reject an empty path, root replacement, `move`, and `copy` in Phase 1A.
 Require all paths and `from` paths to begin with an allowed root. For crossover, require exactly two
 distinct parent candidate IDs and apply the patch to the first parent.
 
-- [ ] **Step 4: Add malicious-path cases**
+- [x] **Step 4: Add malicious-path cases**
 
 Reject:
 
@@ -311,14 +311,14 @@ Reject:
 - more than 64 operations;
 - rationale longer than 2,000 UTF-8 characters.
 
-- [ ] **Step 5: Run tests**
+- [x] **Step 5: Run tests**
 
 ```powershell
 cargo test -p aegisevo-domain --test patch
 cargo test -p aegisevo-domain
 ```
 
-- [ ] **Step 6: Commit**
+- [x] **Step 6: Commit**
 
 ```powershell
 git add crates/aegisevo-domain

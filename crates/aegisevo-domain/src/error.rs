@@ -4,4 +4,18 @@ use thiserror::Error;
 pub enum DomainError {
     #[error("failed to serialize canonical JSON: {0}")]
     Serialization(String),
+    #[error("invalid structured patch: {0}")]
+    InvalidPatch(String),
+    #[error("patch path is outside the allowed roots: {path}")]
+    PatchDenied { path: String },
+    #[error("expected {expected} parent candidates, received {actual}")]
+    InvalidParentCount { expected: usize, actual: usize },
+    #[error("crossover requires two distinct parent candidates")]
+    DistinctParentsRequired,
+    #[error("parent candidate ID at index {index} does not match its genome")]
+    ParentIdMismatch { index: usize },
+    #[error("patch operation is not enabled in Phase 1A: {operation}")]
+    UnsupportedPatchOperation { operation: String },
+    #[error("failed to apply structured patch: {0}")]
+    PatchApplication(String),
 }
