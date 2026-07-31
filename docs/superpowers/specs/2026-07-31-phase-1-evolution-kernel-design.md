@@ -51,7 +51,7 @@ The Phase 1 release is complete only when:
   populates at least 4 pathology niches;
 - promotion requires passing deterministic safety gates and a pairwise statistical gate;
 - champion, challenger, canary, active, and rolled-back states have tested legal transitions;
-- Rust, Python, schema, migration, documentation, privacy, and container checks run in CI;
+- Rust, Python, schema, documentation, and privacy checks run on Ubuntu and Windows in CI;
 - README claims are traceable to tests or credential-free generated artifacts.
 
 The fixture experiment proves system behavior, not model-quality improvement. Resume claims about
@@ -608,6 +608,10 @@ Research documents describe influences and claims. They are not executable speci
 - promotion state machine;
 - credential-free CLI demo.
 
+The Phase 1A repository contains only the domain, protocol, CLI, and Python contract packages
+listed in [`docs/architecture.md`](../../architecture.md). The service topology below is an
+interface target for later phases, not a claim that those services already exist.
+
 ### Phase 1B: Durable Platform
 
 - PostgreSQL;
@@ -624,7 +628,7 @@ Research documents describe influences and claims. They are not executable speci
 - deterministic reports;
 - lightweight operations console;
 - canary and rollback demonstration;
-- CI, privacy scan, threat model, and benchmark report.
+- expanded deployment hardening and benchmark reports.
 
 ### Phase 2
 

@@ -1,0 +1,182 @@
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import subprocess
+import sys
+from collections.abc import Iterable
+from pathlib import Path
+from typing import cast
+
+import tomllib
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+CONTRACT_NAMES = (
+    "candidate-genome.schema.json",
+    "evaluation-observation.schema.json",
+)
+LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
+EXTERNAL_LINK_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
+FORBIDDEN_PATTERNS = {
+    "credential-shaped OpenAI key": re.compile(r"\bsk-[A-Za-z0-9_-]{20,}\b"),
+    "credential-shaped GitHub token": re.compile(
+        r"\b(?:github_pat_|gh[pousr]_)[A-Za-z0-9_]{20,}\b"
+    ),
+    "private loopback proxy": re.compile(r"http://127\.0\.0\.1:\d+"),
+    "private Windows user path": re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+"),
+}
+
+
+def load_json_object(path: Path) -> dict[str, object]:
+    value = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(value, dict):
+        raise TypeError(f"{path} must contain a JSON object")
+    return cast(dict[str, object], value)
+
+
+def check_demo_metrics(readme: str, evidence: dict[str, object]) -> list[str]:
+    required = {
+        "candidate_count": f"{evidence['candidate_count']} candidates",
+        "case_count": f"{evidence['case_count']} cases",
+        "niche_count": f"{evidence['niche_count']} pathology niches",
+    }
+    return [
+        f"README is missing generated {name}: {value}"
+        for name, value in required.items()
+        if value not in readme
+    ]
+
+
+def check_relative_links(markdown_files: Iterable[Path], root: Path) -> list[str]:
+    errors: list[str] = []
+    for markdown_file in markdown_files:
+        content = markdown_file.read_text(encoding="utf-8")
+        for target in LINK_PATTERN.findall(content):
+            if target.startswith("#") or EXTERNAL_LINK_PATTERN.match(target):
+                continue
+            path_text = target.split("#", maxsplit=1)[0]
+            if not path_text:
+                continue
+            resolved = (markdown_file.parent / path_text).resolve()
+            if not resolved.exists():
+                errors.append(
+                    f"{markdown_file.relative_to(root).as_posix()} has missing link: {target}"
+                )
+    return errors
+
+
+def check_generated_contracts(committed: Path, generated: Path) -> list[str]:
+    errors: list[str] = []
+    for name in CONTRACT_NAMES:
+        committed_path = committed / name
+        generated_path = generated / name
+        if not generated_path.is_file():
+            errors.append(f"generated contract is missing: {name}")
+        elif not committed_path.is_file():
+            errors.append(f"committed contract is missing: {name}")
+        elif committed_path.read_bytes() != generated_path.read_bytes():
+            errors.append(f"generated contract differs: {name}")
+
+    extras = sorted(
+        path.name
+        for path in generated.iterdir()
+        if path.is_file() and path.name not in CONTRACT_NAMES
+    )
+    errors.extend(f"unexpected generated contract: {name}" for name in extras)
+    return errors
+
+
+def workspace_members(root: Path) -> list[str]:
+    with (root / "Cargo.toml").open("rb") as manifest:
+        workspace = tomllib.load(manifest)["workspace"]
+    patterns = cast(list[str], workspace["members"])
+    members: set[str] = set()
+    for pattern in patterns:
+        for candidate in root.glob(pattern):
+            if (candidate / "Cargo.toml").is_file():
+                members.add(candidate.name)
+    return sorted(members)
+
+
+def check_workspace_documentation(architecture: str, root: Path) -> list[str]:
+    return [
+        f"architecture is missing workspace member: {member}"
+        for member in workspace_members(root)
+        if f"`{member}`" not in architecture
+    ]
+
+
+def check_forbidden_content(markdown_files: Iterable[Path], root: Path) -> list[str]:
+    errors: list[str] = []
+    for markdown_file in markdown_files:
+        content = markdown_file.read_text(encoding="utf-8")
+        for name, pattern in FORBIDDEN_PATTERNS.items():
+            if pattern.search(content):
+                errors.append(
+                    f"{markdown_file.relative_to(root).as_posix()} contains {name}"
+                )
+    return errors
+
+
+def check_contract_tree_clean(root: Path) -> list[str]:
+    commands = [
+        ["git", "diff", "--quiet", "--", "contracts/v1"],
+        ["git", "diff", "--cached", "--quiet", "--", "contracts/v1"],
+    ]
+    for command in commands:
+        result = subprocess.run(command, cwd=root, check=False)
+        if result.returncode not in (0, 1):
+            return ["git could not inspect generated contract state"]
+        if result.returncode == 1:
+            return ["generated contract tree has an uncommitted diff"]
+    return []
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Validate AegisEvo documentation evidence")
+    parser.add_argument(
+        "--generated-contracts",
+        type=Path,
+        help="compare a freshly generated contract directory with contracts/v1",
+    )
+    return parser.parse_args()
+
+
+def run(generated_contracts: Path | None = None) -> list[str]:
+    readme_path = REPOSITORY_ROOT / "README.md"
+    architecture_path = REPOSITORY_ROOT / "docs" / "architecture.md"
+    evidence_path = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
+    markdown_files = [readme_path, *sorted((REPOSITORY_ROOT / "docs").rglob("*.md"))]
+
+    readme = readme_path.read_text(encoding="utf-8")
+    architecture = architecture_path.read_text(encoding="utf-8")
+    evidence = load_json_object(evidence_path)
+    errors = check_demo_metrics(readme, evidence)
+    errors.extend(check_relative_links(markdown_files, REPOSITORY_ROOT))
+    errors.extend(check_workspace_documentation(architecture, REPOSITORY_ROOT))
+    errors.extend(check_forbidden_content(markdown_files, REPOSITORY_ROOT))
+    errors.extend(check_contract_tree_clean(REPOSITORY_ROOT))
+    if generated_contracts is not None:
+        errors.extend(
+            check_generated_contracts(
+                REPOSITORY_ROOT / "contracts" / "v1",
+                generated_contracts.resolve(),
+            )
+        )
+    return errors
+
+
+def main() -> int:
+    args = parse_args()
+    errors = run(args.generated_contracts)
+    if errors:
+        for error in errors:
+            print(f"error: {error}", file=sys.stderr)
+        return 1
+    print("documentation checks passed")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

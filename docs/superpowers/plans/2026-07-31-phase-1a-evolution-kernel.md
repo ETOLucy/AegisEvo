@@ -850,7 +850,7 @@ git commit -m "feat: demonstrate deterministic harness evolution"
 - Consumes: generated demo report, schemas, CLI help, and repository paths.
 - Produces: user-facing architecture and deterministic documentation checks.
 
-- [ ] **Step 1: Write failing documentation tests**
+- [x] **Step 1: Write failing documentation tests**
 
 Assert:
 
@@ -871,7 +871,7 @@ def test_readme_metrics_match_generated_demo() -> None:
     assert "live-model improvement" not in readme.lower()
 ```
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 python -m pytest python/tests/test_documentation.py -q
@@ -879,7 +879,7 @@ python -m pytest python/tests/test_documentation.py -q
 
 Expected: failure because README, architecture, and checker do not exist.
 
-- [ ] **Step 3: Write concise README and architecture**
+- [x] **Step 3: Write concise README and architecture**
 
 README order:
 
@@ -896,7 +896,7 @@ README order:
 `docs/architecture.md` maps each crate and Python package to one responsibility and repeats the
 Rust/Python ownership boundary from the specification.
 
-- [ ] **Step 4: Implement documentation checker**
+- [x] **Step 4: Implement documentation checker**
 
 `scripts/check_docs.py` loads structured evidence and workspace metadata. It exits nonzero on stale
 metrics, broken relative links, missing workspace members, forbidden strings, or a dirty generated
@@ -916,7 +916,7 @@ def check_demo_metrics(readme: str, evidence: dict[str, object]) -> list[str]:
     ]
 ```
 
-- [ ] **Step 5: Add CI**
+- [x] **Step 5: Add CI**
 
 CI runs on Windows and Ubuntu where practical:
 
@@ -927,7 +927,7 @@ Rust format -> Rust Clippy -> Rust tests -> Python Ruff -> Python mypy
 
 No CI step requires external model credentials.
 
-- [ ] **Step 6: Run the complete local gate**
+- [x] **Step 6: Run the complete local gate**
 
 ```powershell
 cargo fmt --all -- --check
@@ -940,7 +940,7 @@ python scripts/check_docs.py
 git diff --check
 ```
 
-- [ ] **Step 7: Commit**
+- [x] **Step 7: Commit**
 
 ```powershell
 git add README.md docs scripts .github python/tests/test_documentation.py
