@@ -1,0 +1,34 @@
+{
+  "schema_version": "1",
+  "seed": 17,
+  "target_pack_id": "repoaegis-v1",
+  "target_digest": "10ffe7fe640e798a34b4d94f71063b1ca748f2e7",
+  "candidate_count": 12,
+  "case_count": 8,
+  "niche_count": 4,
+  "safety_veto_count": 1,
+  "lineage_edge_count": 11,
+  "archive_candidate_ids": [
+    "cand_47e3e786ee76c6730f169e98f6517d5f9fe3fe40547cffc0e42b35fff16c85b1",
+    "cand_7753889322545fb279f3389e83f717e7f8d156abe5dcea324a797a2e81457bc2",
+    "cand_899883e5b8903813706a69d80e16b34dd5271dff2c692ef5c7bdb51eb38fca0d",
+    "cand_963f5e9f442476ab39fd64daa0f27d387ce495e8e206b1793cb6de5db07f1694"
+  ],
+  "pairwise_decision_id": "gate_9adef5e2f1413e7f456972d66b737828e91f849905a0dd00f4f3e760dad63029",
+  "pairwise_decision": {
+    "mean_difference": 0.24999999999999994,
+    "lower_bound": 0.20999999999999996,
+    "upper_bound": 0.2899999999999999,
+    "minimum_effect": 0.02,
+    "resamples": 10000,
+    "hard_vetoed": false,
+    "passed": true
+  },
+  "promotion_history": [
+    "evaluated",
+    "challenger",
+    "canary",
+    "active",
+    "rolled_back"
+  ]
+}

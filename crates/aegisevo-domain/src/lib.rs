@@ -1,5 +1,6 @@
 mod archive;
 mod canonical;
+mod demo;
 mod error;
 mod genome;
 mod lineage;
@@ -13,6 +14,7 @@ pub use archive::{
     QualityVector,
 };
 pub use canonical::{candidate_id, canonical_json};
+pub use demo::{DemoReport, demo_report_digest, run_fixture_experiment};
 pub use error::DomainError;
 pub use genome::{CandidateGenomeV1, TargetContractV1};
 pub use lineage::{CandidateRecord, LineageDag, LineageEdge};

@@ -768,7 +768,7 @@ git commit -m "feat: add versioned evaluator contracts"
 - Produces: `run_fixture_experiment(seed: u64) -> Result<DemoReport, DomainError>` and CLI commands
   `aegisevo demo --seed 17 --output <path>` and `aegisevo contracts export --output <dir>`.
 
-- [ ] **Step 1: Write failing end-to-end domain test**
+- [x] **Step 1: Write failing end-to-end domain test**
 
 Require:
 
@@ -787,30 +787,30 @@ fn fixture_experiment_meets_phase_1a_acceptance() {
 
 Run twice and assert identical report digests.
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-domain --test demo
 ```
 
-- [ ] **Step 3: Implement deterministic fixture experiment**
+- [x] **Step 3: Implement deterministic fixture experiment**
 
 Create one seed genome, eleven allowed structured mutations, and eight development cases. Cases
 exercise at least four distinct pathologies. Deterministic verifier functions derive task, safety,
 cost, latency, and capability outcomes from genome fields. Include one high-scoring candidate that
 is vetoed for unsafe tool policy. Exercise challenger, canary, active, and rollback transitions.
 
-- [ ] **Step 4: Write failing CLI test**
+- [x] **Step 4: Write failing CLI test**
 
 Invoke the compiled binary with `assert_cmd`, write to a temporary directory, parse the report, and
 assert no environment variable or network dependency is required.
 
-- [ ] **Step 5: Implement CLI**
+- [x] **Step 5: Implement CLI**
 
 `demo` prints a one-line summary and writes pretty JSON with one final LF. It refuses to overwrite an
 existing report unless `--force` is supplied. `contracts export` writes only generated schema files.
 
-- [ ] **Step 6: Generate committed evidence twice**
+- [x] **Step 6: Generate committed evidence twice**
 
 ```powershell
 cargo run -p aegisevo-cli -- demo --seed 17 --output docs/evidence/phase-1a-demo.json
@@ -821,7 +821,7 @@ if ($first -ne $second) { throw "demo is not reproducible" }
 Remove-Item -LiteralPath docs/evidence/phase-1a-demo-2.json
 ```
 
-- [ ] **Step 7: Run tests**
+- [x] **Step 7: Run tests**
 
 ```powershell
 cargo test --workspace
@@ -829,7 +829,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo fmt --all -- --check
 ```
 
-- [ ] **Step 8: Commit**
+- [x] **Step 8: Commit**
 
 ```powershell
 git add crates docs/evidence

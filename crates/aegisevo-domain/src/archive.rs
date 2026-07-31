@@ -90,6 +90,14 @@ impl QualityArchive {
         self.evidence_by_candidate.is_empty()
     }
 
+    pub fn niche_count(&self) -> usize {
+        self.niches.len()
+    }
+
+    pub fn candidate_ids(&self) -> Vec<String> {
+        self.evidence_by_candidate.keys().cloned().collect()
+    }
+
     pub fn niche(&self, key: &ArchiveNicheKey) -> Option<&BTreeMap<String, EvaluationEvidence>> {
         self.niches.get(key)
     }
