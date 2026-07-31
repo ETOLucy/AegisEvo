@@ -38,4 +38,14 @@ pub enum DomainError {
     ArchiveEvidenceConflict(String),
     #[error("invalid statistical input: {0}")]
     StatisticalInput(String),
+    #[error("illegal promotion transition from {from} to {to}")]
+    IllegalPromotionTransition { from: String, to: String },
+    #[error("optimistic version conflict: expected {expected}, actual {actual}")]
+    VersionConflict { expected: u64, actual: u64 },
+    #[error("promotion evidence does not match target or evaluator")]
+    PromotionEvidenceMismatch,
+    #[error("promotion transition evidence is incomplete: {0}")]
+    IncompletePromotionEvidence(String),
+    #[error("promotion to canary requires an approval reference")]
+    PromotionApprovalRequired,
 }

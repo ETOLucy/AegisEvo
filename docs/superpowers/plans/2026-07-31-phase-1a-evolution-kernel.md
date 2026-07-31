@@ -600,7 +600,7 @@ git commit -m "feat: add pairwise promotion statistics"
   `PromotionRecord::transition(expected_version, next, evidence)`.
 - Consumes: candidate, target, evaluator, and gate-decision IDs.
 
-- [ ] **Step 1: Write failing transition tests**
+- [x] **Step 1: Write failing transition tests**
 
 Test every legal transition and representative illegal transitions:
 
@@ -645,26 +645,26 @@ fn promotion_rejects_mismatched_target_or_evaluator_evidence() {
 The test helper creates a complete record with target `repoaegis-v1`, evaluator `fixture-v1`, a
 passing gate decision, actor `operator-test`, workflow timestamp `17`, and a nonempty reason.
 
-- [ ] **Step 2: Run and verify RED**
+- [x] **Step 2: Run and verify RED**
 
 ```powershell
 cargo test -p aegisevo-domain --test promotion
 ```
 
-- [ ] **Step 3: Implement the explicit state machine**
+- [x] **Step 3: Implement the explicit state machine**
 
 Encode only the seven transitions in the design. Each transition appends actor, reason, workflow
 timestamp, gate decision, previous status, next status, and version. Do not expose a setter for
 status or history.
 
-- [ ] **Step 4: Run tests**
+- [x] **Step 4: Run tests**
 
 ```powershell
 cargo test -p aegisevo-domain --test promotion
 cargo test -p aegisevo-domain
 ```
 
-- [ ] **Step 5: Commit**
+- [x] **Step 5: Commit**
 
 ```powershell
 git add crates/aegisevo-domain
