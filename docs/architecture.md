@@ -95,10 +95,11 @@ changing.
 
 ## Planned, Not Implemented
 
-Phase 1B plans PostgreSQL persistence, Axum APIs, Temporal workflows, evaluator workers, a pinned
-RepoAegis adapter, OpenTelemetry, and a local deployment profile. Phase 1C plans sealed-test
-mounting, durable operational evidence, and deployment hardening. Later phases may add skill and
-coordination evolution, evaluator challengers, and optional model-weight training.
+Phase 1B plans PostgreSQL persistence, Axum APIs, transactional provenance, idempotent commands,
+fenced local workers, an outbox, OpenTelemetry, and a local deployment profile. Phase 1C plans
+Temporal and Ray adapters, sealed-test mounting, durable operational evidence, and deployment
+hardening. Later phases may add skill and coordination evolution, evaluator challengers, and
+optional model-weight training.
 
 None of those services are required by, or represented as complete in, Phase 1A.
 They are planned, not implemented.

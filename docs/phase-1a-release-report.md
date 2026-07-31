@@ -89,8 +89,8 @@ compromise (TM-006). Current controls include:
 - locked Rust dependencies and pinned audit tool versions.
 
 Before Phase 1B, the threat model must be updated for authentication, authorization, multi-tenancy,
-PostgreSQL, Temporal, evaluator workers, target-pack mounts, network egress, and executable candidate
-isolation.
+PostgreSQL, fenced evaluator workers, the outbox, telemetry, and network egress. Target-pack mounts,
+Temporal, Ray, and executable candidate isolation remain later review triggers.
 
 ## Known Limitations
 

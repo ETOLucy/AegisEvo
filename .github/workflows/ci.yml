@@ -51,7 +51,9 @@ jobs:
         run: python -m ruff check python scripts
 
       - name: Python mypy
-        run: python -m mypy python/aegisevo_evaluator scripts/check_docs.py
+        run: >-
+          python -m mypy python/aegisevo_evaluator scripts/check_docs.py
+          scripts/build_brand_assets.py scripts/validate_logo_assets.py
 
       - name: Python tests
         run: python -m pytest python/tests -q
@@ -61,6 +63,7 @@ jobs:
 
       - name: Contract, documentation, and privacy scan
         run: |
+          python scripts/validate_logo_assets.py docs/brand
           python scripts/check_docs.py --generated-contracts .generated-contracts
           python scripts/check_docs.py
 

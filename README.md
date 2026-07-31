@@ -1,5 +1,10 @@
 # AegisEvo
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/aegisevo-lockup-dark.svg">
+  <img src="docs/brand/aegisevo-lockup.svg" width="560" alt="AegisEvo paired-wing seed logo and wordmark">
+</picture>
+
 **AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators**
 
 A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
@@ -80,10 +85,10 @@ hidden or sealed test payloads.
 
 ## Roadmap
 
-- **Phase 1B:** PostgreSQL persistence, an Axum control plane, Temporal workflows, local/Ray
-  evaluators, OpenTelemetry, and a pinned RepoAegis target adapter.
-- **Phase 1C:** sealed-test mounting, durable experiment reports, operations views, and deployment
-  hardening.
+- **Phase 1B:** PostgreSQL persistence, an Axum control plane, transactional provenance,
+  idempotent commands, fenced local workers, an outbox, and OpenTelemetry.
+- **Phase 1C:** Temporal and Ray adapters, sealed-test mounting, durable experiment reports,
+  operations views, and deployment hardening.
 - **Phase 2:** skill, context, coordination-protocol, and fixed-epoch evaluator-challenger
   evolution.
 - **Phase 3:** optional Agentic RL, model-weight adapters, GPU scheduling, and transfer studies.
