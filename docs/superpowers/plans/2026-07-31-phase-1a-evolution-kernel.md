@@ -121,11 +121,7 @@ Use a workspace with resolver `2`, edition `2024`, `rust-version = "1.97"`, and 
 
 ```toml
 [workspace]
-members = [
-  "crates/aegisevo-domain",
-  "crates/aegisevo-protocol",
-  "crates/aegisevo-cli",
-]
+members = ["crates/*"]
 resolver = "2"
 
 [workspace.package]
