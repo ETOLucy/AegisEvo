@@ -3,6 +3,10 @@ use std::{fs, path::Path};
 use assert_cmd::Command;
 use serde_json::Value;
 
+use aegisevo_domain::{
+    ExperimentArm, ExperimentStage, ReportInputV1, ReportObservationV1, ReportUsageV1,
+};
+
 fn command() -> Command {
     Command::cargo_bin("aegisevo").expect("aegisevo binary should build")
 }
@@ -113,4 +117,78 @@ fn contracts_export_writes_only_the_versioned_schemas() {
                 .expect("committed schema should be readable")
         );
     }
+}
+
+fn report_input() -> ReportInputV1 {
+    let observation = |arm, task_score| ReportObservationV1 {
+        arm,
+        case_id: "case-1".to_owned(),
+        seed: 7,
+        stage: ExperimentStage::FrozenFinal,
+        task_score,
+        safety_violation_count: 0,
+        normalized_cost: 0.1,
+        latency_ms: 10,
+        estimated_cost: 0.01,
+        failure_class: None,
+        model_name: "gpt-5.5".to_owned(),
+        usage: ReportUsageV1 {
+            input_tokens: 10,
+            output_tokens: 2,
+            cached_tokens: 0,
+            reasoning_tokens: 1,
+            model_call_count: 1,
+        },
+    };
+    ReportInputV1 {
+        schema_version: "comparative-report-input/v1".to_owned(),
+        report_stage: ExperimentStage::FrozenFinal,
+        frozen_protocol_digest: format!("sha256:{}", "a".repeat(64)),
+        bootstrap_seed: 17,
+        observations: vec![
+            observation(ExperimentArm::Baseline, 0.0),
+            observation(ExperimentArm::RandomSearch, 0.5),
+            observation(ExperimentArm::Evolution, 1.0),
+        ],
+    }
+}
+
+#[test]
+fn report_writes_deterministic_json_and_refuses_overwrite_without_force() {
+    let directory = tempfile::tempdir().unwrap();
+    let input = directory.path().join("observations.json");
+    let first = directory.path().join("first.json");
+    let second = directory.path().join("second.json");
+    fs::write(&input, serde_json::to_vec(&report_input()).unwrap()).unwrap();
+    command()
+        .args(["report", "--input"])
+        .arg(&input)
+        .arg("--output")
+        .arg(&first)
+        .assert()
+        .success();
+    command()
+        .args(["report", "--input"])
+        .arg(&input)
+        .arg("--output")
+        .arg(&second)
+        .assert()
+        .success();
+    assert_eq!(fs::read(&first).unwrap(), fs::read(&second).unwrap());
+    assert!(fs::read(&first).unwrap().ends_with(b"\n"));
+    command()
+        .args(["report", "--input"])
+        .arg(&input)
+        .arg("--output")
+        .arg(&first)
+        .assert()
+        .failure();
+    command()
+        .args(["report", "--input"])
+        .arg(&input)
+        .arg("--output")
+        .arg(&first)
+        .arg("--force")
+        .assert()
+        .success();
 }

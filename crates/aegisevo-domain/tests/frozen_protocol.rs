@@ -25,6 +25,8 @@ fn input() -> FrozenProtocolInputV1 {
     }
 }
 
+type ProtocolMutation = Box<dyn Fn(&mut FrozenProtocolInputV1)>;
+
 #[test]
 fn every_frozen_field_changes_the_canonical_digest() {
     let original = input();
@@ -32,7 +34,7 @@ fn every_frozen_field_changes_the_canonical_digest() {
         .unwrap()
         .digest()
         .to_owned();
-    let mutations: Vec<Box<dyn Fn(&mut FrozenProtocolInputV1)>> = vec![
+    let mutations: Vec<ProtocolMutation> = vec![
         Box::new(|v| v.experiment_id.push('x')),
         Box::new(|v| {
             v.model_name.push('x');

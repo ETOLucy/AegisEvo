@@ -59,7 +59,7 @@ pub fn apply_pathology_patch(
     provenance: PathologyChildProvenance,
 ) -> Result<CandidateGenomeV1, DomainError> {
     let child = apply_structured_patch(
-        &[parent.clone()],
+        std::slice::from_ref(parent),
         patch,
         &mutation_target(pathology).allowed_roots(),
     )?;

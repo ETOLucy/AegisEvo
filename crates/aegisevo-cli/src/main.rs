@@ -14,7 +14,7 @@ use aegisevo_control::{
     CommandContext, CorrelationId, CreateExperiment, ExperimentId, IdempotencyKey, Principal,
     PrincipalId, RequestDigest, Role, RouteId, TenantId, TokenFingerprint, WorkerId,
 };
-use aegisevo_domain::{DomainError, run_fixture_experiment};
+use aegisevo_domain::{ComparativeReportV1, DomainError, ReportInputV1, run_fixture_experiment};
 use aegisevo_protocol::{ProtocolError, export_contracts};
 use aegisevo_storage::{PgStore, StorageError};
 use aegisevo_worker::WorkerRunner;
@@ -36,6 +36,7 @@ struct Cli {
 #[derive(Debug, Subcommand)]
 enum Command {
     Demo(DemoArgs),
+    Report(ReportArgs),
     Contracts {
         #[command(subcommand)]
         command: ContractsCommand,
@@ -130,6 +131,16 @@ struct DemoArgs {
     force: bool,
 }
 
+#[derive(Debug, Args)]
+struct ReportArgs {
+    #[arg(long)]
+    input: PathBuf,
+    #[arg(long)]
+    output: PathBuf,
+    #[arg(long)]
+    force: bool,
+}
+
 #[derive(Debug, Subcommand)]
 enum ContractsCommand {
     Export(ExportArgs),
@@ -169,6 +180,11 @@ enum CliError {
         path: PathBuf,
         source: std::io::Error,
     },
+    #[error("failed to read input {path}: {source}")]
+    Read {
+        path: PathBuf,
+        source: std::io::Error,
+    },
 }
 
 #[tokio::main]
@@ -185,6 +201,7 @@ async fn main() -> ExitCode {
 async fn run(cli: Cli) -> Result<(), CliError> {
     match cli.command {
         Command::Demo(args) => run_demo(args),
+        Command::Report(args) => run_report(args),
         Command::Contracts {
             command: ContractsCommand::Export(args),
         } => export_contracts(&args.output).map_err(CliError::from),
@@ -386,6 +403,23 @@ fn run_demo(args: DemoArgs) -> Result<(), CliError> {
         report.candidate_count,
         report.case_count,
         report.niche_count,
+        args.output.display()
+    );
+    Ok(())
+}
+
+fn run_report(args: ReportArgs) -> Result<(), CliError> {
+    let bytes = fs::read(&args.input).map_err(|source| CliError::Read {
+        path: args.input.clone(),
+        source,
+    })?;
+    let input: ReportInputV1 = serde_json::from_slice(&bytes)?;
+    let report = ComparativeReportV1::build(input)?;
+    let mut bytes = serde_json::to_vec_pretty(&report)?;
+    bytes.push(b'\n');
+    write_output(&args.output, &bytes, args.force)?;
+    println!(
+        "wrote comparative evaluation report to {}",
         args.output.display()
     );
     Ok(())

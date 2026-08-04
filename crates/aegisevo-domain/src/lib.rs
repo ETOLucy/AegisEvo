@@ -10,6 +10,7 @@ mod lineage;
 mod patch;
 mod pathology;
 mod promotion;
+mod report;
 mod statistics;
 
 pub use archive::{
@@ -34,6 +35,9 @@ pub use patch::{ProposalKind, StructuredPatchV1, apply_structured_patch};
 pub use pathology::{FailurePathologyV1, FailureWhereV1, FailureWhyV1, primary_pathology};
 pub use promotion::{
     PromotionRecord, PromotionStatus, PromotionTransition, PromotionTransitionEvidence,
+};
+pub use report::{
+    ArmReportV1, ComparativeReportV1, ReportInputV1, ReportObservationV1, ReportUsageV1,
 };
 pub use statistics::{
     AdjustedComparison, BootstrapConfig, PairwiseDecision, RawComparison, holm_adjust,
