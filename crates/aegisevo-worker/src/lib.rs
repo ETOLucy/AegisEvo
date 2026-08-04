@@ -1,6 +1,7 @@
 mod benchmark;
 mod config;
 mod evaluator;
+mod experiment;
 mod harness;
 mod manifest_benchmark;
 mod model;
@@ -15,6 +16,7 @@ pub use benchmark::{
 };
 pub use config::ModelConfig;
 pub use evaluator::{DeterministicEvaluator, WorkerCapability};
+pub use experiment::validate_stage_role;
 pub use harness::{HarnessAction, HarnessBudget, HarnessRunner};
 pub use manifest_benchmark::ManifestBenchmarkAdapter;
 pub use model::{ModelError, ModelGateway, ModelRequest, ModelResponse};
