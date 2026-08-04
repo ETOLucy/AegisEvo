@@ -14,6 +14,8 @@ pub enum DomainError {
     DistinctParentsRequired,
     #[error("parent candidate ID at index {index} does not match its genome")]
     ParentIdMismatch { index: usize },
+    #[error("invalid canonical candidate ID: {0}")]
+    InvalidCandidateId(String),
     #[error("patch operation is not enabled in Phase 1A: {operation}")]
     UnsupportedPatchOperation { operation: String },
     #[error("failed to apply structured patch: {0}")]

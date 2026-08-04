@@ -46,3 +46,23 @@ trajectory, connection metadata, raw output, or API domain is represented.
 
 The complete domain suite cannot be reported green until workstation application control permits
 the generated `promotion` test executable to run.
+
+## Independent Review Fixes
+
+- Safety vetoes are aggregated independently of metric validity, so an invalid score or cost can
+  never erase a veto.
+- Pathology-directed child creation now registers the generated canonical child and mutation edge
+  through `LineageDag::insert_candidate`, enforcing the existing parent, edge-count, cycle, and
+  provenance rules.
+- Valid duplicate observations are sorted before floating-point aggregation, making rankings and
+  content-addressed evidence invariant under observation reordering.
+- Search candidates and observations must use canonical `cand_<64 lowercase hex>` identifiers;
+  malformed identifiers return `DomainError::InvalidCandidateId` before decisions are created.
+
+### Fix TDD Evidence
+
+- RED: the focused suite failed to compile because the lineage-aware child API, fallible search
+  result, provenance type, and invalid-ID error did not exist.
+- GREEN: `cargo test -p aegisevo-domain --test harness_search` passed 13 tests.
+- Full-suite retry: library tests passed, then Windows application control blocked the generated
+  `archive` test executable before execution with `os error 4551`.

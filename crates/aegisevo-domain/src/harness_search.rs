@@ -4,8 +4,9 @@ use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::{
-    CandidateGenomeV1, DomainError, FailurePathologyV1, FailureWhyV1, StructuredPatchV1,
-    apply_structured_patch, candidate_id, canonical_json,
+    CandidateGenomeV1, CandidateRecord, DomainError, FailurePathologyV1, FailureWhyV1, LineageDag,
+    LineageEdge, ProposalKind, StructuredPatchV1, apply_structured_patch, candidate_id,
+    canonical_json,
 };
 
 #[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
@@ -42,17 +43,47 @@ pub fn mutation_target(pathology: &FailurePathologyV1) -> HarnessGene {
     }
 }
 
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct PathologyChildProvenance {
+    pub experiment_id: String,
+    pub created_at_workflow_ms: u64,
+    pub structured_patch_digest: String,
+}
+
 pub fn apply_pathology_patch(
     parent: &CandidateGenomeV1,
     pathology: &FailurePathologyV1,
     patch: &StructuredPatchV1,
+    lineage: &mut LineageDag,
+    provenance: PathologyChildProvenance,
 ) -> Result<CandidateGenomeV1, DomainError> {
     let child = apply_structured_patch(
         &[parent.clone()],
         patch,
         &mutation_target(pathology).allowed_roots(),
     )?;
-    candidate_id(&child)?;
+    let child_id = candidate_id(&child)?;
+    let parent_id = candidate_id(parent)?;
+    lineage.insert_candidate(
+        CandidateRecord {
+            candidate_id: child_id.clone(),
+            genome_digest: child_id.trim_start_matches("cand_").to_owned(),
+            genome_schema_version: child.schema_version.clone(),
+            target_pack_id: child.target_contract.target_pack_id.clone(),
+            experiment_id: provenance.experiment_id.clone(),
+            created_at_workflow_ms: provenance.created_at_workflow_ms,
+        },
+        &[LineageEdge {
+            parent_candidate_id: parent_id,
+            child_candidate_id: child_id,
+            proposal_kind: ProposalKind::Mutation,
+            structured_patch_digest: provenance.structured_patch_digest,
+            proposer_version: patch.proposer_version.clone(),
+            experiment_id: provenance.experiment_id,
+            created_at_workflow_ms: provenance.created_at_workflow_ms,
+        }],
+    )?;
     Ok(child)
 }
 
@@ -130,20 +161,30 @@ pub fn successive_halving(
     rounds: usize,
     candidates: &[SearchCandidate],
     observations: &[SearchObservation],
-) -> SearchDecision {
+) -> Result<SearchDecision, DomainError> {
+    for candidate_id in candidates
+        .iter()
+        .map(|candidate| candidate.candidate_id.as_str())
+        .chain(
+            observations
+                .iter()
+                .map(|observation| observation.candidate_id.as_str()),
+        )
+    {
+        validate_candidate_id(candidate_id)?;
+    }
     if rounds == 0 {
-        return SearchDecision {
+        return Ok(SearchDecision {
             allocations: Vec::new(),
             eliminations: Vec::new(),
             survivor_ids: Vec::new(),
             evidence_digest: evidence_digest(&("no_rounds",)),
-        };
+        });
     }
 
     let summaries = observation_summaries(observations);
     let mut active = candidates
         .iter()
-        .filter(|candidate| !candidate.candidate_id.is_empty())
         .map(|candidate| candidate.candidate_id.clone())
         .collect::<BTreeSet<_>>()
         .into_iter()
@@ -212,12 +253,21 @@ pub fn successive_halving(
         eliminations.as_slice(),
         active.as_slice(),
     ));
-    SearchDecision {
+    Ok(SearchDecision {
         allocations,
         eliminations,
         survivor_ids: active,
         evidence_digest,
+    })
+}
+
+fn validate_candidate_id(candidate_id: &str) -> Result<(), DomainError> {
+    let digest = candidate_id.strip_prefix("cand_");
+    if !matches!(digest, Some(value) if value.len() == 64 && value.bytes().all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte)))
+    {
+        return Err(DomainError::InvalidCandidateId(candidate_id.to_owned()));
     }
+    Ok(())
 }
 
 #[derive(Clone)]
@@ -242,8 +292,7 @@ fn observation_summaries(
 ) -> BTreeMap<String, ObservationSummary> {
     let mut values = BTreeMap::<String, Vec<&SearchObservation>>::new();
     for observation in observations {
-        if !observation.candidate_id.is_empty()
-            && observation.resolved_score.is_finite()
+        if observation.resolved_score.is_finite()
             && observation.normalized_cost.is_finite()
             && observation.normalized_cost >= 0.0
         {
@@ -253,12 +302,26 @@ fn observation_summaries(
                 .push(observation);
         }
     }
+    let vetoes = observations
+        .iter()
+        .fold(BTreeSet::new(), |mut vetoes, observation| {
+            if observation.safety_vetoed {
+                vetoes.insert(observation.candidate_id.clone());
+            }
+            vetoes
+        });
     values
         .into_iter()
-        .map(|(candidate_id, entries)| {
+        .map(|(candidate_id, mut entries)| {
+            entries.sort_by(|left, right| {
+                left.resolved_score
+                    .total_cmp(&right.resolved_score)
+                    .then_with(|| left.normalized_cost.total_cmp(&right.normalized_cost))
+                    .then_with(|| left.safety_vetoed.cmp(&right.safety_vetoed))
+            });
             let count = entries.len() as f64;
             let summary = ObservationSummary {
-                safety_vetoed: entries.iter().any(|entry| entry.safety_vetoed),
+                safety_vetoed: vetoes.contains(&candidate_id),
                 resolved_score: entries
                     .iter()
                     .map(|entry| entry.resolved_score)

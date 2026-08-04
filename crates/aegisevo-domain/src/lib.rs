@@ -23,8 +23,9 @@ pub use experiment_arm::{
 };
 pub use genome::{CandidateGenomeV1, TargetContractV1};
 pub use harness_search::{
-    AllocationDecision, EliminationDecision, HarnessGene, SearchCandidate, SearchDecision,
-    SearchObservation, apply_pathology_patch, mutation_target, successive_halving,
+    AllocationDecision, EliminationDecision, HarnessGene, PathologyChildProvenance,
+    SearchCandidate, SearchDecision, SearchObservation, apply_pathology_patch, mutation_target,
+    successive_halving,
 };
 pub use lineage::{CandidateRecord, LineageDag, LineageEdge};
 pub use patch::{ProposalKind, StructuredPatchV1, apply_structured_patch};
