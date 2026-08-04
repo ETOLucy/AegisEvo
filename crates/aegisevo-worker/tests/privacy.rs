@@ -3,14 +3,20 @@ use aegisevo_worker::{ModelConfig, sanitize_provider_error};
 #[test]
 fn debug_output_never_contains_credentials_or_endpoint() {
     let endpoint = "https".to_owned() + "://" + "private.invalid/v1";
-    let config =
-        ModelConfig::from_values("synthetic-secret", "fixture-model", Some(endpoint.as_str()))
-            .expect("fixture config should be valid");
+    let proxy = "http".to_owned() + "://" + "proxy.invalid:8080";
+    let config = ModelConfig::from_values_with_proxy(
+        "synthetic-secret",
+        "fixture-model",
+        Some(endpoint.as_str()),
+        Some(proxy.as_str()),
+    )
+    .expect("fixture config should be valid");
 
     let rendered = format!("{config:?}");
 
     assert!(!rendered.contains("synthetic-secret"));
     assert!(!rendered.contains("private.invalid"));
+    assert!(!rendered.contains("proxy.invalid"));
     assert!(rendered.contains("fixture-model"));
 }
 
