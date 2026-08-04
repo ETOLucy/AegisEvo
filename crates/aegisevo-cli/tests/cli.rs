@@ -1,11 +1,13 @@
-use std::{fs, path::Path};
+use std::{collections::BTreeMap, fs, path::Path};
 
 use assert_cmd::Command;
 use serde_json::Value;
 
 use aegisevo_domain::{
-    ExperimentArm, ExperimentStage, ReportInputV1, ReportObservationV1, ReportUsageV1,
+    CandidateGenomeV1, ExperimentArm, ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1,
+    ReportInputV1, ReportObservationV1, ReportUsageV1, TargetContractV1,
 };
+use aegisevo_protocol::{BenchmarkCaseV1, EvaluationCaseRoleV1};
 
 fn command() -> Command {
     Command::cargo_bin("aegisevo").expect("aegisevo binary should build")
@@ -202,7 +204,8 @@ fn evaluation_run_exposes_strict_stages_and_equal_budget_inputs() {
         .stdout(predicates::str::contains("--baseline-genome"))
         .stdout(predicates::str::contains("--random-genome"))
         .stdout(predicates::str::contains("--evolution-genome"))
-        .stdout(predicates::str::contains("--max-total-tokens"));
+        .stdout(predicates::str::contains("--max-total-tokens"))
+        .stdout(predicates::str::contains("--time-limit-ms"));
 }
 
 #[test]
@@ -214,6 +217,267 @@ fn evaluation_freeze_exposes_local_no_overwrite_export() {
         .stdout(predicates::str::contains("--input"))
         .stdout(predicates::str::contains("--output"))
         .stdout(predicates::str::contains("--force"));
+}
+
+fn freeze_genome(label: &str) -> CandidateGenomeV1 {
+    CandidateGenomeV1 {
+        schema_version: "candidate-genome/v1".to_owned(),
+        target_contract: TargetContractV1 {
+            target_pack_id: "real-evaluation".to_owned(),
+            contract_version: "v1".to_owned(),
+        },
+        graph: vec!["single-agent".to_owned()],
+        prompts: BTreeMap::from([("system".to_owned(), label.to_owned())]),
+        context_modules: BTreeMap::new(),
+        skills: BTreeMap::new(),
+        tool_policy: BTreeMap::from([
+            (
+                "allowed_tools".to_owned(),
+                serde_json::json!(["search", "read", "edit", "test"]),
+            ),
+            ("approval_required".to_owned(), serde_json::json!(true)),
+        ]),
+        retrieval_policy: BTreeMap::new(),
+        model_routing: BTreeMap::new(),
+        harness_parameters: BTreeMap::new(),
+        code_artifacts: BTreeMap::new(),
+        coordination_protocol: BTreeMap::new(),
+        metadata: BTreeMap::new(),
+    }
+}
+
+#[test]
+fn evaluation_prepare_freeze_builds_a_sealable_final_protocol_input() {
+    let directory = tempfile::tempdir().unwrap();
+    let fixture_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/evaluation/benchmark-case.json");
+    let mut fixture: BenchmarkCaseV1 =
+        serde_json::from_slice(&fs::read(fixture_path).unwrap()).unwrap();
+    fixture.role = EvaluationCaseRoleV1::SealedFinal;
+    fixture.platform = std::env::consts::OS.to_owned();
+    let cases = (0..100)
+        .map(|index| {
+            let mut case = fixture.clone();
+            case.case_id = format!("fixture-org/fixture-repo#{index}");
+            case
+        })
+        .collect::<Vec<_>>();
+    let manifest = directory.path().join("final-manifest.json");
+    fs::write(&manifest, serde_json::to_vec(&cases).unwrap()).unwrap();
+
+    let baseline = directory.path().join("baseline.json");
+    let random = directory.path().join("random.json");
+    let evolution = directory.path().join("evolution.json");
+    fs::write(
+        &baseline,
+        serde_json::to_vec(&freeze_genome("baseline")).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        &random,
+        serde_json::to_vec(&freeze_genome("random")).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        &evolution,
+        serde_json::to_vec(&freeze_genome("evolution")).unwrap(),
+    )
+    .unwrap();
+    let prepared = directory.path().join("freeze-input.json");
+    let frozen = directory.path().join("frozen.json");
+
+    command()
+        .env_clear()
+        .env("OPENAI_MODEL", "fixture-model")
+        .env("OPENAI_MODEL_VERSION", "fixture-version")
+        .args(["evaluation", "prepare-freeze", "--experiment-id", "final-1"])
+        .arg("--manifest")
+        .arg(&manifest)
+        .arg("--baseline-genome")
+        .arg(&baseline)
+        .arg("--random-genome")
+        .arg(&random)
+        .arg("--evolution-genome")
+        .arg(&evolution)
+        .args(["--evaluator-digest"])
+        .arg(format!("sha256:{}", "a".repeat(64)))
+        .args(["--benchmark-digest"])
+        .arg(format!("sha256:{}", "b".repeat(64)))
+        .args([
+            "--max-model-calls",
+            "8",
+            "--max-total-tokens",
+            "20000",
+            "--max-output-tokens",
+            "2000",
+            "--time-limit-ms",
+            "120000",
+            "--mutable-genome-fields",
+            "prompts,context_modules",
+            "--candidate-count",
+            "4",
+            "--seeds",
+            "7,11",
+        ])
+        .arg("--output")
+        .arg(&prepared)
+        .assert()
+        .success();
+
+    let input: FrozenProtocolInputV1 =
+        serde_json::from_slice(&fs::read(&prepared).unwrap()).unwrap();
+    assert_eq!(input.model_name, "fixture-model");
+    assert_eq!(input.model_version, "fixture-version");
+    assert_eq!(input.arm_candidate_ids.len(), 3);
+    assert_eq!(
+        input.arm_candidate_ids[&ExperimentArm::Evolution],
+        input.candidate_id
+    );
+    assert_eq!(input.budget.candidate_count, 4);
+    assert_eq!(input.seeds, [7, 11]);
+    assert!(fs::read(&prepared).unwrap().ends_with(b"\n"));
+
+    command()
+        .args(["evaluation", "freeze", "--input"])
+        .arg(&prepared)
+        .arg("--output")
+        .arg(&frozen)
+        .assert()
+        .success();
+    let protocol: FrozenProtocolV1 = serde_json::from_slice(&fs::read(&frozen).unwrap()).unwrap();
+    assert!(protocol.verify_digest().is_ok());
+}
+
+#[test]
+fn final_authorization_precedes_sealed_task_materialization() {
+    let directory = tempfile::tempdir().unwrap();
+    let fixture_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/evaluation/benchmark-case.json");
+    let mut fixture: BenchmarkCaseV1 =
+        serde_json::from_slice(&fs::read(fixture_path).unwrap()).unwrap();
+    fixture.role = EvaluationCaseRoleV1::SealedFinal;
+    fixture.platform = std::env::consts::OS.to_owned();
+    let cases = (0..100)
+        .map(|index| {
+            let mut case = fixture.clone();
+            case.case_id = format!("fixture-org/fixture-repo#{index}");
+            case
+        })
+        .collect::<Vec<_>>();
+    let manifest = directory.path().join("final-manifest.json");
+    fs::write(&manifest, serde_json::to_vec(&cases).unwrap()).unwrap();
+    let baseline = directory.path().join("baseline.json");
+    let random = directory.path().join("random.json");
+    let evolution = directory.path().join("evolution.json");
+    for (path, label) in [
+        (&baseline, "baseline"),
+        (&random, "random"),
+        (&evolution, "evolution"),
+    ] {
+        fs::write(path, serde_json::to_vec(&freeze_genome(label)).unwrap()).unwrap();
+    }
+    let prepared = directory.path().join("freeze-input.json");
+    let frozen = directory.path().join("frozen.json");
+    let evaluator_digest = format!("sha256:{}", "a".repeat(64));
+    let benchmark_digest = format!("sha256:{}", "b".repeat(64));
+    command()
+        .env_clear()
+        .env("OPENAI_MODEL", "fixture-model")
+        .env("OPENAI_MODEL_VERSION", "fixture-version")
+        .args(["evaluation", "prepare-freeze", "--experiment-id", "final-1"])
+        .arg("--manifest")
+        .arg(&manifest)
+        .arg("--baseline-genome")
+        .arg(&baseline)
+        .arg("--random-genome")
+        .arg(&random)
+        .arg("--evolution-genome")
+        .arg(&evolution)
+        .arg("--evaluator-digest")
+        .arg(&evaluator_digest)
+        .arg("--benchmark-digest")
+        .arg(&benchmark_digest)
+        .args([
+            "--max-model-calls",
+            "8",
+            "--max-total-tokens",
+            "20000",
+            "--max-output-tokens",
+            "2000",
+            "--time-limit-ms",
+            "120000",
+            "--mutable-genome-fields",
+            "prompts",
+            "--candidate-count",
+            "4",
+            "--seeds",
+            "7,11",
+        ])
+        .arg("--output")
+        .arg(&prepared)
+        .assert()
+        .success();
+    command()
+        .args(["evaluation", "freeze", "--input"])
+        .arg(&prepared)
+        .arg("--output")
+        .arg(&frozen)
+        .assert()
+        .success();
+
+    fs::write(
+        &evolution,
+        serde_json::to_vec(&freeze_genome("changed-after-freeze")).unwrap(),
+    )
+    .unwrap();
+    let executable = std::env::current_exe().unwrap();
+    command()
+        .env_clear()
+        .env("OPENAI_API_KEY", "synthetic-test-credential")
+        .env("OPENAI_MODEL", "fixture-model")
+        .env("OPENAI_MODEL_VERSION", "fixture-version")
+        .args(["evaluation", "run", "--stage", "final", "--manifest"])
+        .arg(&manifest)
+        .arg("--baseline-genome")
+        .arg(&baseline)
+        .arg("--random-genome")
+        .arg(&random)
+        .arg("--evolution-genome")
+        .arg(&evolution)
+        .arg("--sandbox-root")
+        .arg(directory.path())
+        .arg("--source-cache")
+        .arg(directory.path().join("missing-sources"))
+        .arg("--task-root")
+        .arg(directory.path().join("tasks"))
+        .arg("--git")
+        .arg(&executable)
+        .arg("--cargo")
+        .arg(&executable)
+        .arg("--rg")
+        .arg(&executable)
+        .args(["--seeds", "7,11", "--bootstrap-seed", "17"])
+        .arg("--frozen-protocol")
+        .arg(&frozen)
+        .arg("--evaluator-digest")
+        .arg(&evaluator_digest)
+        .arg("--benchmark-digest")
+        .arg(&benchmark_digest)
+        .args([
+            "--max-model-calls",
+            "8",
+            "--max-total-tokens",
+            "20000",
+            "--max-output-tokens",
+            "2000",
+            "--time-limit-ms",
+            "120000",
+            "--output",
+            "unused.json",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("invalid frozen protocol"));
 }
 
 #[test]
@@ -254,6 +518,10 @@ fn evaluation_run_rejects_a_development_manifest_below_the_claim_floor() {
             "--protocol-digest",
         ])
         .arg(format!("sha256:{}", "a".repeat(64)))
+        .args(["--evaluator-digest"])
+        .arg(format!("sha256:{}", "b".repeat(64)))
+        .args(["--benchmark-digest"])
+        .arg(format!("sha256:{}", "c".repeat(64)))
         .args([
             "--max-model-calls",
             "1",
@@ -261,6 +529,8 @@ fn evaluation_run_rejects_a_development_manifest_below_the_claim_floor() {
             "10",
             "--max-output-tokens",
             "5",
+            "--time-limit-ms",
+            "120000",
             "--output",
             "unused.json",
         ])

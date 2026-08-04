@@ -3,8 +3,9 @@
 ## Current Scope
 
 Phase 1B adds a durable, local multi-tenant control plane around the deterministic evolution
-kernel. The durable profile requires PostgreSQL 17 and may expose an Axum listener on loopback. It
-still requires no model endpoint or GPU.
+kernel. The durable profile requires PostgreSQL 17 and may expose an Axum listener on loopback. The
+fixture profile requires no model service or GPU. The optional harness-first profile uses a remote
+model through process-only configuration and does not require a local GPU.
 
 ```text
 Operator
@@ -27,7 +28,8 @@ aegisevo-protocol -> JSON Schema v1 -> aegisevo_evaluator
 
 The Rust domain crate owns canonical JSON and candidate IDs, structured patch validation, immutable
 lineage, pathology taxonomy, Pareto archive admission, paired bootstrap decisions, Holm correction,
-promotion transitions, and deterministic demo orchestration.
+promotion transitions, deterministic demo orchestration, equal-budget arms, pathology-directed
+harness search, frozen protocols, and comparative reports.
 
 ### `aegisevo-protocol`
 
@@ -37,7 +39,13 @@ fixtures establish the canonical digest shared with Python.
 ### `aegisevo-cli`
 
 The Rust CLI runs the offline fixture experiment, writes reproducible evidence without silently
-overwriting files, and exports only the versioned contract schemas.
+overwriting files, exports the versioned contract schemas, and generates strict local comparative
+reports, freezes reviewed protocols, and runs local harness-first experiments.
+
+For final experiments, `evaluation prepare-freeze` derives arm candidate IDs, the exact sealed-task
+manifest digest, the shared tool set, and the arm safety-policy digest from the same inputs consumed
+by `evaluation run`. `evaluation freeze` seals the reviewed record. A final run loads that record
+once and authorizes the live configuration against it before any sealed task is materialized.
 
 ### `aegisevo_evaluator`
 
@@ -53,8 +61,9 @@ Python does not decide archive admission or promotion.
 `aegisevo-control` owns validated identifiers, principals, roles, command metadata, lease command
 types, and the telemetry allowlist. `aegisevo-storage` owns migrations, composite tenant foreign
 keys, immutable facts, receipts, leases, promotion heads, audit records, and outbox delivery.
-`aegisevo-api` adapts strict HTTP requests into control commands. `aegisevo-worker` evaluates only
-the embedded development fixture and cannot approve or promote.
+`aegisevo-api` adapts strict HTTP requests into control commands. `aegisevo-worker` evaluates the
+embedded development fixture or an explicitly assigned structured harness case and cannot approve
+or promote. Model connection configuration terminates at the gateway boundary.
 
 ## Experiment Flow
 
@@ -85,6 +94,9 @@ that an LLM or production agent improved.
 - Promotion evidence binds target, evaluator, approval, and statistical gate identifiers.
 - Development, hidden-validation, and sealed-final roles are separate protocol values.
 - Hidden and sealed payloads are not stored in this repository.
+- One task-level wall-clock timeout covers materialization, model calls, tools, and verification.
+- Final authorization binds the model version, every arm candidate, evaluator and benchmark
+  digests, exact task-role manifest, call/token/output/time budgets, tools, safety policy, and seeds.
 
 ## Cross-Language Contract
 

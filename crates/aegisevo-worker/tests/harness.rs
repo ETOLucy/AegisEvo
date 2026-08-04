@@ -45,6 +45,16 @@ impl ModelGateway for ScriptedModel {
 
 struct FailingModel(ModelError);
 
+struct SlowModel;
+
+#[async_trait]
+impl ModelGateway for SlowModel {
+    async fn respond(&self, _request: &ModelRequest) -> Result<ModelResponse, ModelError> {
+        tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+        unreachable!()
+    }
+}
+
 #[async_trait]
 impl ModelGateway for FailingModel {
     async fn respond(&self, _request: &ModelRequest) -> Result<ModelResponse, ModelError> {
@@ -230,6 +240,7 @@ async fn executes_structured_actions_and_returns_a_typed_private_observation() {
                 max_model_calls: 5,
                 max_total_tokens: 1_000,
                 max_output_tokens: 128,
+                time_limit_ms: 120_000,
                 deterministic_seed: 17,
             },
         )
@@ -310,6 +321,7 @@ async fn normalizes_budget_exhaustion_without_running_extra_actions() {
                 max_model_calls: 5,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 18,
             },
         )
@@ -341,6 +353,7 @@ async fn recovery_policy_controls_whether_a_tool_error_stops_the_loop() {
                 max_model_calls: 2,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 20,
             },
         )
@@ -372,6 +385,7 @@ async fn recovery_policy_controls_whether_a_tool_error_stops_the_loop() {
                 max_model_calls: 2,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 21,
             },
         )
@@ -400,6 +414,7 @@ async fn rejects_unknown_actions_without_executing_a_tool() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 19,
             },
         )
@@ -434,6 +449,7 @@ async fn candidate_tool_policy_denies_an_otherwise_valid_action() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 22,
             },
         )
@@ -472,6 +488,7 @@ async fn timeout_is_a_hard_stop_even_when_recovery_is_enabled() {
                 max_model_calls: 2,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 23,
             },
         )
@@ -493,6 +510,7 @@ async fn identical_evaluations_receive_isolated_workspaces() {
         max_model_calls: 1,
         max_total_tokens: 1_000,
         max_output_tokens: 64,
+        time_limit_ms: 120_000,
         deterministic_seed: 24,
     };
 
@@ -536,6 +554,7 @@ async fn rejects_a_materialized_workspace_outside_the_allocated_task() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 25,
             },
         )
@@ -567,6 +586,7 @@ async fn rejects_a_genome_for_a_different_target_pack() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 26,
             },
         )
@@ -596,6 +616,7 @@ async fn rejects_an_invalid_official_score() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 27,
             },
         )
@@ -636,6 +657,7 @@ async fn rejects_provider_metadata_that_is_not_a_safe_model_identifier() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 28,
             },
         )
@@ -680,6 +702,7 @@ async fn rejects_multi_call_usage_from_one_gateway_response() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 29,
             },
         )
@@ -714,6 +737,7 @@ async fn provider_budget_exhaustion_uses_the_normalized_budget_pathology() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 30,
             },
         )
@@ -724,6 +748,41 @@ async fn provider_budget_exhaustion_uses_the_normalized_budget_pathology() {
         "budget_exceeded"
     );
     assert_eq!(observation.pathologies[0].why, FailureWhyV1::PolicyDenial);
+}
+
+#[tokio::test]
+async fn total_wall_clock_budget_cancels_a_slow_model_call() {
+    let root = tempfile::tempdir().unwrap();
+    let runner = HarnessRunner::new(
+        Arc::new(SlowModel),
+        Arc::new(RecordingSandbox {
+            commands: Arc::new(Mutex::new(Vec::new())),
+            remaining_failures: Mutex::new(0),
+        }),
+        Arc::new(FakeBenchmark { score: 1.0 }),
+        root.path().to_path_buf(),
+    )
+    .unwrap();
+
+    let observation = runner
+        .evaluate(
+            &case(),
+            &genome(1),
+            HarnessBudget {
+                max_model_calls: 1,
+                max_total_tokens: 1_000,
+                max_output_tokens: 64,
+                time_limit_ms: 10,
+                deterministic_seed: 32,
+            },
+        )
+        .await;
+
+    assert_eq!(
+        observation.failure.as_ref().unwrap().class,
+        "evaluation_timeout"
+    );
+    assert_eq!(observation.usage.model_call_count, 0);
 }
 
 #[tokio::test]
@@ -747,6 +806,7 @@ async fn assigned_harness_implements_the_worker_evaluation_engine() {
                 max_model_calls: 1,
                 max_total_tokens: 1_000,
                 max_output_tokens: 64,
+                time_limit_ms: 120_000,
                 deterministic_seed: 31,
             },
         )

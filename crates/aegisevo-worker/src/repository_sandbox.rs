@@ -1,4 +1,6 @@
 use std::{
+    collections::BTreeMap,
+    env,
     path::{Component, Path, PathBuf},
     process::Stdio,
     time::Duration,
@@ -50,7 +52,7 @@ impl SandboxRunner for RepositorySandbox {
                     .arguments
                     .first()
                     .ok_or(SandboxError::PolicyDenied)?;
-                run_process(
+                let mut output = run_process(
                     &self.rg,
                     &[
                         "--fixed-strings".to_owned(),
@@ -61,7 +63,11 @@ impl SandboxRunner for RepositorySandbox {
                     ],
                     command,
                 )
-                .await
+                .await?;
+                if output.exit_code == Some(1) {
+                    output.exit_code = Some(0);
+                }
+                Ok(output)
             }
             SandboxTool::Test => {
                 let arguments = match command.arguments.as_slice() {
@@ -143,16 +149,14 @@ fn contained_path(root: &Path, relative: &str) -> Result<PathBuf, SandboxError> 
     {
         return Err(SandboxError::PolicyDenied);
     }
-    let path = root.join(relative);
-    let parent = path
-        .parent()
-        .ok_or(SandboxError::PolicyDenied)?
-        .canonicalize()
-        .map_err(|_| SandboxError::Execution)?;
     let root = root
         .canonicalize()
         .map_err(|_| SandboxError::InvalidWorkingDirectory)?;
-    if !parent.starts_with(root) {
+    let path = root
+        .join(relative)
+        .canonicalize()
+        .map_err(|_| SandboxError::Execution)?;
+    if !path.starts_with(root) || !path.is_file() {
         return Err(SandboxError::PolicyDenied);
     }
     Ok(path)
@@ -167,6 +171,7 @@ async fn run_process(
         .args(arguments)
         .current_dir(&command.working_directory)
         .env_clear()
+        .envs(safe_process_environment())
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
@@ -192,6 +197,24 @@ async fn run_process(
     })
     .await
     .map_err(|_| SandboxError::Timeout)?
+}
+
+fn safe_process_environment() -> BTreeMap<String, String> {
+    [
+        "PATH",
+        "PATHEXT",
+        "SystemRoot",
+        "TEMP",
+        "TMP",
+        "HOME",
+        "USERPROFILE",
+        "CARGO_HOME",
+        "RUSTUP_HOME",
+        "RUSTC",
+    ]
+    .into_iter()
+    .filter_map(|key| env::var(key).ok().map(|value| (key.to_owned(), value)))
+    .collect()
 }
 
 async fn read_bounded<R: AsyncRead + Unpin>(

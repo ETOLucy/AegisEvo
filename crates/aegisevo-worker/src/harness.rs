@@ -30,6 +30,7 @@ pub struct HarnessBudget {
     pub max_model_calls: u32,
     pub max_total_tokens: u64,
     pub max_output_tokens: u32,
+    pub time_limit_ms: u64,
     pub deterministic_seed: u64,
 }
 
@@ -59,6 +60,7 @@ pub struct HarnessRunner {
     sandbox: Arc<dyn SandboxRunner>,
     benchmark: Arc<dyn BenchmarkAdapter>,
     task_root: PathBuf,
+    evaluator_digest: String,
     assignments: Arc<RwLock<BTreeMap<(String, String), HarnessAssignment>>>,
 }
 
@@ -84,8 +86,21 @@ impl HarnessRunner {
             sandbox,
             benchmark,
             task_root,
+            evaluator_digest: digest_text("aegisevo-harness/v1"),
             assignments: Arc::new(RwLock::new(BTreeMap::new())),
         })
+    }
+
+    pub fn with_evaluator_digest(mut self, digest: String) -> Result<Self, BenchmarkError> {
+        if digest.len() != 64
+            || !digest
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+        {
+            return Err(BenchmarkError::InvalidCase);
+        }
+        self.evaluator_digest = digest;
+        Ok(self)
     }
 
     pub fn assign(
@@ -138,10 +153,35 @@ impl HarnessRunner {
         genome: &CandidateGenomeV1,
         budget: HarnessBudget,
     ) -> EvaluationObservationV1 {
+        if budget.time_limit_ms == 0 {
+            return self
+                .evaluate_in_experiment_inner(experiment_id, case, genome, budget)
+                .await;
+        }
+        match tokio::time::timeout(
+            std::time::Duration::from_millis(budget.time_limit_ms),
+            self.evaluate_in_experiment_inner(experiment_id, case, genome, budget),
+        )
+        .await
+        {
+            Ok(observation) => observation,
+            Err(_) => {
+                timed_out_observation(experiment_id, case, genome, budget, &self.evaluator_digest)
+            }
+        }
+    }
+
+    async fn evaluate_in_experiment_inner(
+        &self,
+        experiment_id: &str,
+        case: &BenchmarkCase,
+        genome: &CandidateGenomeV1,
+        budget: HarnessBudget,
+    ) -> EvaluationObservationV1 {
         let started_at = workflow_ms();
         let candidate = candidate_id(genome).unwrap_or_else(|_| "invalid-candidate".to_owned());
         let target_digest = digest_text(&case.target_revision);
-        let evaluator_digest = digest_text("aegisevo-harness/v1");
+        let evaluator_digest = self.evaluator_digest.clone();
         let task_digest = digest_text(&format!(
             "{}:{}:{}",
             case.case_id, candidate, budget.deterministic_seed
@@ -173,6 +213,7 @@ impl HarnessRunner {
         if budget.max_model_calls == 0
             || budget.max_total_tokens == 0
             || budget.max_output_tokens == 0
+            || budget.time_limit_ms == 0
         {
             state.fail(
                 "invalid_harness_configuration",
@@ -465,6 +506,41 @@ impl HarnessRunner {
             )
             .await)
     }
+}
+
+fn timed_out_observation(
+    experiment_id: &str,
+    case: &BenchmarkCase,
+    genome: &CandidateGenomeV1,
+    budget: HarnessBudget,
+    evaluator_digest: &str,
+) -> EvaluationObservationV1 {
+    let started_at = workflow_ms();
+    let candidate = candidate_id(genome).unwrap_or_else(|_| "invalid-candidate".to_owned());
+    let target_digest = digest_text(&case.target_revision);
+    let evidence = digest_text(&format!(
+        "{}:{}:{}:timeout",
+        case.case_id, candidate, budget.deterministic_seed
+    ));
+    let mut state = EvaluationState::new(
+        started_at,
+        candidate,
+        target_digest,
+        evaluator_digest.to_owned(),
+        case,
+        genome,
+        budget.deterministic_seed,
+        budget.max_total_tokens,
+        experiment_id,
+    );
+    state.fail(
+        "evaluation_timeout",
+        true,
+        FailureWhereV1::Verification,
+        FailureWhyV1::ExecutionFailure,
+        &evidence,
+    );
+    state.finish()
 }
 
 struct HarnessPolicy {

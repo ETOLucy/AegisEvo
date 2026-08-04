@@ -14,9 +14,11 @@ aegisevo-storage = { path = "../aegisevo-storage" }
 aegisevo-worker = { path = "../aegisevo-worker" }
 axum.workspace = true
 clap.workspace = true
+hex.workspace = true
 secrecy.workspace = true
 serde.workspace = true
 serde_json.workspace = true
+sha2.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
 

@@ -16,9 +16,9 @@ use aegisevo_control::{
     PrincipalId, RequestDigest, Role, RouteId, TenantId, TokenFingerprint, WorkerId,
 };
 use aegisevo_domain::{
-    CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm, ExperimentStage,
-    FrozenProtocolInputV1, FrozenProtocolV1, ReportInputV1, ReportObservationV1, ReportUsageV1,
-    run_fixture_experiment,
+    CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm, ExperimentBudget,
+    ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1, FrozenRunV1, ReportInputV1,
+    ReportObservationV1, ReportUsageV1, candidate_id, canonical_json, run_fixture_experiment,
 };
 use aegisevo_protocol::{BenchmarkCaseV1, EvaluationCaseRoleV1, ProtocolError, export_contracts};
 use aegisevo_storage::{PgStore, StorageError};
@@ -30,6 +30,7 @@ use aegisevo_worker::{
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use thiserror::Error;
 
 #[derive(Debug, Parser)]
@@ -157,7 +158,44 @@ struct ReportArgs {
 #[derive(Debug, Subcommand)]
 enum EvaluationCommand {
     Run(Box<EvaluationRunArgs>),
+    PrepareFreeze(Box<EvaluationPrepareFreezeArgs>),
     Freeze(EvaluationFreezeArgs),
+}
+
+#[derive(Debug, Args)]
+struct EvaluationPrepareFreezeArgs {
+    #[arg(long)]
+    experiment_id: String,
+    #[arg(long)]
+    manifest: PathBuf,
+    #[arg(long)]
+    baseline_genome: PathBuf,
+    #[arg(long)]
+    random_genome: PathBuf,
+    #[arg(long)]
+    evolution_genome: PathBuf,
+    #[arg(long)]
+    evaluator_digest: String,
+    #[arg(long)]
+    benchmark_digest: String,
+    #[arg(long)]
+    max_model_calls: u32,
+    #[arg(long)]
+    max_total_tokens: u64,
+    #[arg(long)]
+    max_output_tokens: u32,
+    #[arg(long)]
+    time_limit_ms: u64,
+    #[arg(long, value_delimiter = ',', required = true)]
+    mutable_genome_fields: Vec<String>,
+    #[arg(long)]
+    candidate_count: usize,
+    #[arg(long, value_delimiter = ',', required = true)]
+    seeds: Vec<u64>,
+    #[arg(long)]
+    output: PathBuf,
+    #[arg(long)]
+    force: bool,
 }
 
 #[derive(Debug, Args)]
@@ -210,11 +248,17 @@ struct EvaluationRunArgs {
     #[arg(long)]
     frozen_protocol: Option<PathBuf>,
     #[arg(long)]
+    evaluator_digest: String,
+    #[arg(long)]
+    benchmark_digest: String,
+    #[arg(long)]
     max_model_calls: u32,
     #[arg(long)]
     max_total_tokens: u64,
     #[arg(long)]
     max_output_tokens: u32,
+    #[arg(long)]
+    time_limit_ms: u64,
     #[arg(long, default_value_t = 0.0)]
     input_per_million: f64,
     #[arg(long, default_value_t = 0.0)]
@@ -300,6 +344,9 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         Command::Evaluation {
             command: EvaluationCommand::Freeze(args),
         } => run_freeze(args),
+        Command::Evaluation {
+            command: EvaluationCommand::PrepareFreeze(args),
+        } => run_prepare_freeze(*args),
         Command::Contracts {
             command: ContractsCommand::Export(args),
         } => export_contracts(&args.output).map_err(CliError::from),
@@ -530,6 +577,82 @@ fn run_freeze(args: EvaluationFreezeArgs) -> Result<(), CliError> {
     write_output(&args.output, &bytes, args.force)
 }
 
+fn run_prepare_freeze(args: EvaluationPrepareFreezeArgs) -> Result<(), CliError> {
+    let cases = read_manifest(&args.manifest)?
+        .into_iter()
+        .filter(|case| case.role == EvaluationCaseRoleV1::SealedFinal)
+        .collect::<Vec<_>>();
+    if cases.len() < 100 {
+        return Err(CliError::Configuration(
+            "final manifest requires at least 100 sealed-final cases",
+        ));
+    }
+    if args.seeds.is_empty()
+        || args.seeds.iter().collect::<BTreeSet<_>>().len() != args.seeds.len()
+        || args.mutable_genome_fields.is_empty()
+        || args.max_model_calls == 0
+        || args.max_total_tokens == 0
+        || args.max_output_tokens == 0
+        || u64::from(args.max_output_tokens) > args.max_total_tokens
+        || args.time_limit_ms == 0
+        || args.candidate_count == 0
+        || !canonical_sha256(&args.evaluator_digest)
+        || !canonical_sha256(&args.benchmark_digest)
+    {
+        return Err(CliError::Configuration("invalid frozen protocol inputs"));
+    }
+
+    let baseline = read_json::<CandidateGenomeV1>(&args.baseline_genome)?;
+    let random = read_json::<CandidateGenomeV1>(&args.random_genome)?;
+    let evolution = read_json::<CandidateGenomeV1>(&args.evolution_genome)?;
+    let tools = genome_tools(&baseline)?;
+    if genome_tools(&random)? != tools || genome_tools(&evolution)? != tools {
+        return Err(CliError::Configuration(
+            "all arms must expose the same tool budget",
+        ));
+    }
+    let arm_candidate_ids = BTreeMap::from([
+        (ExperimentArm::Baseline, candidate_id(&baseline)?),
+        (ExperimentArm::RandomSearch, candidate_id(&random)?),
+        (ExperimentArm::Evolution, candidate_id(&evolution)?),
+    ]);
+    let safety_policies = BTreeMap::from([
+        (ExperimentArm::Baseline, &baseline.tool_policy),
+        (ExperimentArm::RandomSearch, &random.tool_policy),
+        (ExperimentArm::Evolution, &evolution.tool_policy),
+    ]);
+    let model_name = env::var("OPENAI_MODEL")
+        .map_err(|_| CliError::Configuration("OPENAI_MODEL is required"))?;
+    let model_version = env::var("OPENAI_MODEL_VERSION")
+        .map_err(|_| CliError::Configuration("OPENAI_MODEL_VERSION is required"))?;
+    let input = FrozenProtocolInputV1 {
+        experiment_id: args.experiment_id,
+        model_name: model_name.clone(),
+        model_version,
+        candidate_id: arm_candidate_ids[&ExperimentArm::Evolution].clone(),
+        arm_candidate_ids,
+        evaluator_digest: args.evaluator_digest,
+        benchmark_digest: args.benchmark_digest,
+        task_role_manifest_digest: digest_canonical(&cases)?,
+        budget: ExperimentBudget {
+            model_name,
+            max_model_calls: args.max_model_calls,
+            max_total_tokens: args.max_total_tokens,
+            time_limit_ms: args.time_limit_ms,
+            tools,
+            mutable_genome_fields: args.mutable_genome_fields.into_iter().collect(),
+            candidate_count: args.candidate_count,
+        },
+        max_output_tokens: args.max_output_tokens,
+        safety_policy_digest: digest_canonical(&safety_policies)?,
+        seeds: args.seeds,
+    };
+    FrozenProtocolV1::freeze(input.clone())?;
+    let mut bytes = serde_json::to_vec_pretty(&input)?;
+    bytes.push(b'\n');
+    write_output(&args.output, &bytes, args.force)
+}
+
 async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
     validate_evaluation_args(&args)?;
     let all_cases = read_manifest(&args.manifest)?;
@@ -580,6 +703,27 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
         ));
     }
 
+    let baseline = read_json::<CandidateGenomeV1>(&args.baseline_genome)?;
+    let random = read_json::<CandidateGenomeV1>(&args.random_genome)?;
+    let evolution = read_json::<CandidateGenomeV1>(&args.evolution_genome)?;
+    let (protocol_digest, frozen_protocol) = evaluation_protocol(&args)?;
+    let mut authorized_model_config = None;
+    if stage == ExperimentStage::FrozenFinal {
+        let model_config = ModelConfig::from_env()?;
+        authorize_final_run(
+            &args,
+            frozen_protocol
+                .as_ref()
+                .ok_or(CliError::Configuration("final protocol was not loaded"))?,
+            &model_config,
+            &cases,
+            &baseline,
+            &random,
+            &evolution,
+        )?;
+        authorized_model_config = Some(model_config);
+    }
+
     fs::create_dir_all(&args.task_root).map_err(|source| CliError::CreateDirectory {
         path: args.task_root.clone(),
         source,
@@ -600,7 +744,6 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
                 .join(&case.source.repository),
         );
     }
-    let protocol_digest = evaluation_protocol_digest(&args)?;
     let mut adapter =
         ManifestBenchmarkAdapter::new(cases.clone(), source_checkouts, Arc::clone(&sandbox))?;
     if stage == ExperimentStage::FrozenFinal {
@@ -616,8 +759,12 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
         adapter.validate_gold(case, &materialized).await?;
     }
 
+    let model_config = match authorized_model_config {
+        Some(model_config) => model_config,
+        None => ModelConfig::from_env()?,
+    };
     let model: Arc<dyn ModelGateway> = Arc::new(OpenAiModelGateway::new(
-        ModelConfig::from_env()?,
+        model_config,
         ModelPricing {
             input_per_million: args.input_per_million,
             cached_input_per_million: args.cached_input_per_million,
@@ -625,10 +772,15 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
         },
     )?);
     let benchmark: Arc<dyn BenchmarkAdapter> = Arc::new(adapter);
-    let harness = HarnessRunner::new(model, sandbox, benchmark, args.task_root.clone())?;
-    let baseline = read_json::<CandidateGenomeV1>(&args.baseline_genome)?;
-    let random = read_json::<CandidateGenomeV1>(&args.random_genome)?;
-    let evolution = read_json::<CandidateGenomeV1>(&args.evolution_genome)?;
+    let harness = HarnessRunner::new(model, sandbox, benchmark, args.task_root.clone())?
+        .with_evaluator_digest(
+            args.evaluator_digest
+                .strip_prefix("sha256:")
+                .ok_or(CliError::Configuration(
+                    "evaluator digest must be canonical",
+                ))?
+                .to_owned(),
+        )?;
     let arms = if stage == ExperimentStage::Calibration {
         vec![(ExperimentArm::Baseline, baseline)]
     } else {
@@ -657,6 +809,7 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
                             max_model_calls: args.max_model_calls,
                             max_total_tokens: args.max_total_tokens,
                             max_output_tokens: args.max_output_tokens,
+                            time_limit_ms: args.time_limit_ms,
                             deterministic_seed: *seed,
                         },
                     )
@@ -684,9 +837,13 @@ fn validate_evaluation_args(args: &EvaluationRunArgs) -> Result<(), CliError> {
         args.output_per_million,
     ];
     if args.seeds.is_empty()
+        || args.seeds.iter().collect::<BTreeSet<_>>().len() != args.seeds.len()
         || args.max_model_calls == 0
         || args.max_total_tokens == 0
         || args.max_output_tokens == 0
+        || args.time_limit_ms == 0
+        || !canonical_sha256(&args.evaluator_digest)
+        || !canonical_sha256(&args.benchmark_digest)
         || u64::from(args.max_output_tokens) > args.max_total_tokens
         || pricing
             .iter()
@@ -699,7 +856,9 @@ fn validate_evaluation_args(args: &EvaluationRunArgs) -> Result<(), CliError> {
     Ok(())
 }
 
-fn evaluation_protocol_digest(args: &EvaluationRunArgs) -> Result<String, CliError> {
+fn evaluation_protocol(
+    args: &EvaluationRunArgs,
+) -> Result<(String, Option<FrozenProtocolV1>), CliError> {
     match args.stage {
         EvaluationStageArg::Final => {
             let path = args
@@ -717,7 +876,7 @@ fn evaluation_protocol_digest(args: &EvaluationRunArgs) -> Result<String, CliErr
             {
                 return Err(CliError::Configuration("frozen protocol digest mismatch"));
             }
-            Ok(protocol.digest().to_owned())
+            Ok((protocol.digest().to_owned(), Some(protocol)))
         }
         _ => {
             if args.frozen_protocol.is_some() {
@@ -732,9 +891,86 @@ fn evaluation_protocol_digest(args: &EvaluationRunArgs) -> Result<String, CliErr
             if !canonical_sha256(&digest) {
                 return Err(CliError::Configuration("protocol digest must be canonical"));
             }
-            Ok(digest)
+            Ok((digest, None))
         }
     }
+}
+
+fn authorize_final_run(
+    args: &EvaluationRunArgs,
+    frozen: &FrozenProtocolV1,
+    model_config: &ModelConfig,
+    cases: &[BenchmarkCaseV1],
+    baseline: &CandidateGenomeV1,
+    random: &CandidateGenomeV1,
+    evolution: &CandidateGenomeV1,
+) -> Result<(), CliError> {
+    let arm_candidate_ids = BTreeMap::from([
+        (ExperimentArm::Baseline, candidate_id(baseline)?),
+        (ExperimentArm::RandomSearch, candidate_id(random)?),
+        (ExperimentArm::Evolution, candidate_id(evolution)?),
+    ]);
+    let baseline_tools = genome_tools(baseline)?;
+    if genome_tools(random)? != baseline_tools || genome_tools(evolution)? != baseline_tools {
+        return Err(CliError::Configuration(
+            "all arms must expose the same tool budget",
+        ));
+    }
+    let safety_policies = BTreeMap::from([
+        (ExperimentArm::Baseline, &baseline.tool_policy),
+        (ExperimentArm::RandomSearch, &random.tool_policy),
+        (ExperimentArm::Evolution, &evolution.tool_policy),
+    ]);
+    let model_version = env::var("OPENAI_MODEL_VERSION")
+        .map_err(|_| CliError::Configuration("final stage requires OPENAI_MODEL_VERSION"))?;
+    frozen.authorize_run(&FrozenRunV1 {
+        model_name: model_config.model_name().to_owned(),
+        model_version,
+        arm_candidate_ids,
+        evaluator_digest: args.evaluator_digest.clone(),
+        benchmark_digest: args.benchmark_digest.clone(),
+        task_role_manifest_digest: digest_canonical(&cases)?,
+        max_model_calls: args.max_model_calls,
+        max_total_tokens: args.max_total_tokens,
+        max_output_tokens: args.max_output_tokens,
+        time_limit_ms: args.time_limit_ms,
+        tools: baseline_tools,
+        safety_policy_digest: digest_canonical(&safety_policies)?,
+        seeds: args.seeds.clone(),
+    })?;
+    Ok(())
+}
+
+fn genome_tools(genome: &CandidateGenomeV1) -> Result<BTreeSet<String>, CliError> {
+    let tools = genome
+        .tool_policy
+        .get("allowed_tools")
+        .and_then(serde_json::Value::as_array)
+        .ok_or(CliError::Configuration(
+            "genome allowed_tools must be an array",
+        ))?;
+    let tools = tools
+        .iter()
+        .map(|tool| {
+            tool.as_str()
+                .filter(|tool| matches!(*tool, "search" | "read" | "edit" | "test"))
+                .map(str::to_owned)
+                .ok_or(CliError::Configuration("genome contains an unknown tool"))
+        })
+        .collect::<Result<BTreeSet<_>, _>>()?;
+    if tools.is_empty() {
+        return Err(CliError::Configuration(
+            "genome tool budget cannot be empty",
+        ));
+    }
+    Ok(tools)
+}
+
+fn digest_canonical<T: Serialize>(value: &T) -> Result<String, CliError> {
+    Ok(format!(
+        "sha256:{}",
+        hex::encode(Sha256::digest(canonical_json(value)?))
+    ))
 }
 
 fn read_manifest(path: &Path) -> Result<Vec<BenchmarkCaseV1>, CliError> {

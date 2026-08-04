@@ -18,6 +18,7 @@ from scripts.check_docs import (
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 README = REPOSITORY_ROOT / "README.md"
 ARCHITECTURE = REPOSITORY_ROOT / "docs" / "architecture.md"
+REAL_EVALUATION = REPOSITORY_ROOT / "docs" / "operations" / "real-evaluation.md"
 EVIDENCE = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
 SPECIFICATION = (
     REPOSITORY_ROOT
@@ -37,6 +38,33 @@ DESCRIPTION = (
     "A governed platform for evolving agent harnesses, skills, code, and evaluators through "
     "sandboxed, benchmark-gated search."
 )
+
+
+def test_real_evaluation_guide_states_claim_boundaries_and_privacy() -> None:
+    guide = REAL_EVALUATION.read_text(encoding="utf-8")
+    for arm in ["baseline", "random search", "AegisEvo"]:
+        assert arm in guide
+    assert "Calibration is not a quality result" in guide
+    assert "frozen protocol" in guide
+    assert "100 or more" in guide
+    assert "OPENAI_API_KEY" in guide
+    assert "OPENAI_MODEL" in guide
+    assert "OPENAI_MODEL_VERSION" in guide
+    assert "evaluation prepare-freeze" in guide
+    for option in ["--evaluator-digest", "--benchmark-digest", "--time-limit-ms"]:
+        assert guide.count(option) >= 3
+    for step in [
+        "Prepare the freeze input",
+        "Review the freeze input",
+        "Seal the reviewed input",
+        "Run the untouched final set",
+        "Generate the comparison",
+    ]:
+        assert step in guide
+    assert "new untouched final set" in guide
+    assert re.search(r"https?://", guide) is None
+    assert "OPENAI_BASE_URL=" not in guide
+    assert "OPENAI_API_BASE=" not in guide
 
 
 def test_api_database_flow_requires_postgres_integration_feature() -> None:
@@ -132,7 +160,8 @@ def test_architecture_matches_implemented_workspace_and_ownership_boundary() -> 
         assert f"`{member}`" in architecture
     assert "`aegisevo-storage` owns migrations" in architecture
     assert "`aegisevo-api` adapts strict HTTP requests" in architecture
-    assert "`aegisevo-worker` evaluates only" in architecture
+    assert "`aegisevo-worker` evaluates the" in architecture
+    assert "explicitly assigned structured harness case" in architecture
     assert (
         "Rust owns archive admission, statistical gates, and promotion transitions." in architecture
     )

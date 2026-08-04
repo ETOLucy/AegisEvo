@@ -25,6 +25,14 @@ challenger-to-canary-to-active-to-rollback lifecycle. These are deterministic fi
 Phase 1B does not measure model-quality improvement, call a live model, evolve evaluator
 populations, modify model weights, or claim production readiness.
 
+The current branch also contains a provider-neutral live-model gateway, a structured single-agent
+harness, strict local Multi-SWE-bench manifests, equal-budget experiment arms, frozen-final access
+controls, and deterministic comparative reporting. No real benchmark score is committed because
+the checkout has neither sufficient benchmark manifests nor matching pinned source checkouts. See the
+[detailed real-evaluation tutorial](docs/operations/real-evaluation.md), which covers local dataset
+layout, gold validation, equal-budget calibration and development, automatic freeze preparation,
+final authorization, reporting, reruns, and privacy-safe publication.
+
 ## Run The Demo
 
 The original fixture needs Rust 1.97.1 and Cargo. The durable flow additionally needs PostgreSQL
@@ -48,11 +56,12 @@ Phase 1A separates the Rust decision kernel from the Python evaluator contract:
 - `aegisevo-domain` owns candidate identity, structured patches, lineage, archive admission,
   statistics, promotion, and the deterministic experiment.
 - `aegisevo-protocol` exports strict JSON Schemas for cross-language contracts.
-- `aegisevo-cli` exposes the credential-free demo and contract export commands.
+- `aegisevo-cli` exposes the credential-free demo, contract export, and local report commands.
 - `aegisevo-control` owns identities, commands, authorization, and telemetry policy.
 - `aegisevo-storage` owns PostgreSQL migrations and tenant-scoped durable transactions.
 - `aegisevo-api` owns HTTP authentication, limits, typed problems, and route adaptation.
-- `aegisevo-worker` owns deterministic fixture evaluation under fenced leases.
+- `aegisevo-worker` owns deterministic fixture evaluation and the bounded live harness under
+  fenced leases.
 - `aegisevo_evaluator` validates the same wire contract with strict Pydantic models.
 
 See [the architecture guide](docs/architecture.md) for ownership boundaries, data flow, and
