@@ -52,6 +52,22 @@ def test_scanner_detects_forbidden_shapes(tmp_path: Path, name: str, value: str)
             '\"base_' + 'url\": \"' + "https://" + 'private.example/v1\"',
             "private model endpoint",
         ),
+        (
+            "base_" + "url = \"" + "https://" + 'private.example/v1\"',
+            "private model endpoint",
+        ),
+        (
+            "base_" + "url: " + "https://" + "private.example/v1",
+            "private model endpoint",
+        ),
+        (
+            '\"HTTPS_' + 'PROXY\": \"' + "http://" + 'proxy.invalid\"',
+            "private proxy configuration",
+        ),
+        (
+            "HTTPS_" + "PROXY: " + "http://" + "proxy.invalid",
+            "private proxy configuration",
+        ),
     ],
 )
 def test_publication_scanner_rejects_private_connection_metadata(
@@ -65,6 +81,7 @@ def test_publication_scanner_rejects_private_connection_metadata(
     assert [finding.kind for finding in findings] == [kind]
     formatted = f"{findings[0].path.name} contains {findings[0].kind}"
     assert "private.example" not in formatted
+    assert "proxy.invalid" not in formatted
 
 
 @pytest.mark.parametrize(

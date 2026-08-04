@@ -6,6 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
 from scripts.check_docs import (
     check_demo_metrics,
     check_generated_contracts,
@@ -56,6 +57,50 @@ def test_ci_boundary_checker_rejects_missing_postgres_environment() -> None:
     api_source = '#![cfg(feature = "postgres-integration")]\n'
     errors = check_phase_1b_ci_boundaries(workflow, api_source)
     assert "PostgreSQL CI job is missing DATABASE_URL" in errors
+
+
+@pytest.mark.parametrize(
+    ("old", "replacement", "expected"),
+    [
+        (
+            "      DATABASE_URL:",
+            "      REMOVED_DB_URL:\n# DATABASE_URL:",
+            "PostgreSQL CI job is missing DATABASE_URL",
+        ),
+        (
+            "        run: cargo test -p aegisevo-storage --features postgres-integration",
+            "        run: cargo test -p aegisevo-storage\n"
+            "# cargo test -p aegisevo-storage --features postgres-integration",
+            "storage integration tests do not enable postgres-integration",
+        ),
+        (
+            "        run: cargo test -p aegisevo-api --features postgres-integration",
+            "        run: cargo test -p aegisevo-api\n"
+            "# cargo test -p aegisevo-api --features postgres-integration",
+            "API integration tests do not enable postgres-integration",
+        ),
+    ],
+)
+def test_ci_boundary_checker_scopes_postgres_markers_to_job(
+    old: str, replacement: str, expected: str
+) -> None:
+    workflow = CI_WORKFLOW.read_text(encoding="utf-8").replace(old, replacement)
+    api_source = '#![cfg(feature = "postgres-integration")]\n'
+
+    errors = check_phase_1b_ci_boundaries(workflow, api_source)
+
+    assert expected in errors
+
+
+def test_ci_boundary_checker_rejects_all_features_in_portable_tests() -> None:
+    workflow = CI_WORKFLOW.read_text(encoding="utf-8").replace(
+        "run: cargo test --workspace", "run: cargo test --workspace --all-features"
+    )
+    api_source = '#![cfg(feature = "postgres-integration")]\n'
+
+    errors = check_phase_1b_ci_boundaries(workflow, api_source)
+
+    assert "portable Rust tests enable database integration features" in errors
 
 
 def test_readme_identity_metrics_and_limitations_match_evidence() -> None:

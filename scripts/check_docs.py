@@ -11,6 +11,7 @@ from pathlib import Path
 from typing import cast
 
 import tomllib
+import yaml
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_NAMES = (
@@ -28,10 +29,10 @@ FORBIDDEN_PATTERNS = {
     "private loopback proxy": re.compile(r"http://127\.0\.0\.1:\d+"),
     "private Windows user path": re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+"),
     "private model endpoint": re.compile(
-        r"(?i)(?:OPENAI_(?:BASE_URL|API_BASE)|[\"']base_url[\"'])\s*[:=]\s*[\"']?https?://"
+        r"(?i)(?:OPENAI_(?:BASE_URL|API_BASE)|[\"']?base_url[\"']?)\s*[:=]\s*[\"']?https?://"
     ),
     "private proxy configuration": re.compile(
-        r"(?i)(?:HTTP_PROXY|HTTPS_PROXY)\s*=\s*[\"']?https?://"
+        r"(?i)[\"']?(?:HTTP_PROXY|HTTPS_PROXY)[\"']?\s*[:=]\s*[\"']?https?://"
     ),
 }
 MAX_PUBLICATION_FILE_BYTES = 5_000_000
@@ -105,8 +106,34 @@ def check_phase_1b_ci_boundaries(workflow: str, api_flow_source: str) -> list[st
     errors: list[str] = []
     if not api_flow_source.startswith('#![cfg(feature = "postgres-integration")]\n'):
         errors.append("API database integration test is not feature-gated")
-    required = {
-        "PostgreSQL CI job is missing DATABASE_URL": "DATABASE_URL:",
+    try:
+        parsed = yaml.safe_load(workflow)
+    except yaml.YAMLError:
+        return [*errors, "CI workflow is invalid YAML"]
+    if not isinstance(parsed, dict) or not isinstance(parsed.get("jobs"), dict):
+        return [*errors, "CI workflow is missing jobs"]
+
+    jobs = cast(dict[object, object], parsed["jobs"])
+    postgres_job = jobs.get("postgres-integration")
+    portable_job = jobs.get("portable")
+    if not isinstance(postgres_job, dict):
+        return [*errors, "PostgreSQL CI job is missing"]
+
+    postgres_env = postgres_job.get("env")
+    if not isinstance(postgres_env, dict) or "DATABASE_URL" not in postgres_env:
+        errors.append("PostgreSQL CI job is missing DATABASE_URL")
+
+    def run_lines(job: object) -> list[str]:
+        if not isinstance(job, dict) or not isinstance(job.get("steps"), list):
+            return []
+        lines: list[str] = []
+        for step in job["steps"]:
+            if isinstance(step, dict) and isinstance(step.get("run"), str):
+                lines.extend(line.strip() for line in step["run"].splitlines())
+        return lines
+
+    postgres_lines = run_lines(postgres_job)
+    required_commands = {
         "storage integration tests do not enable postgres-integration": (
             "cargo test -p aegisevo-storage --features postgres-integration"
         ),
@@ -114,7 +141,19 @@ def check_phase_1b_ci_boundaries(workflow: str, api_flow_source: str) -> list[st
             "cargo test -p aegisevo-api --features postgres-integration"
         ),
     }
-    errors.extend(message for message, marker in required.items() if marker not in workflow)
+    errors.extend(
+        message for message, command in required_commands.items() if command not in postgres_lines
+    )
+
+    portable_lines = run_lines(portable_job)
+    portable_test_lines = [line for line in portable_lines if line.startswith("cargo test --workspace")]
+    if any(
+        "--all-features" in line or "postgres-integration" in line
+        for line in portable_test_lines
+    ):
+        errors.append("portable Rust tests enable database integration features")
+    elif "cargo test --workspace" not in portable_test_lines:
+        errors.append("portable Rust tests are missing the workspace test command")
     return errors
 
 
