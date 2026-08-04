@@ -205,7 +205,26 @@ fn evaluation_run_exposes_strict_stages_and_equal_budget_inputs() {
         .stdout(predicates::str::contains("--random-genome"))
         .stdout(predicates::str::contains("--evolution-genome"))
         .stdout(predicates::str::contains("--max-total-tokens"))
-        .stdout(predicates::str::contains("--time-limit-ms"));
+        .stdout(predicates::str::contains("--time-limit-ms"))
+        .stdout(predicates::str::contains("hidden-validation"));
+}
+
+#[test]
+fn evaluation_search_exposes_equal_pool_budget_and_winner_outputs() {
+    command()
+        .args(["evaluation", "search", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("--candidate-pool"))
+        .stdout(predicates::str::contains("--manifest"))
+        .stdout(predicates::str::contains("--candidate-count"))
+        .stdout(predicates::str::contains("--mutable-genome-fields"))
+        .stdout(predicates::str::contains("--rounds"))
+        .stdout(predicates::str::contains("--max-total-tokens"))
+        .stdout(predicates::str::contains("--time-limit-ms"))
+        .stdout(predicates::str::contains("--evidence-output"))
+        .stdout(predicates::str::contains("--random-winner-output"))
+        .stdout(predicates::str::contains("--evolution-winner-output"));
 }
 
 #[test]

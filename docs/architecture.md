@@ -42,6 +42,13 @@ The Rust CLI runs the offline fixture experiment, writes reproducible evidence w
 overwriting files, exports the versioned contract schemas, and generates strict local comparative
 reports, freezes reviewed protocols, and runs local harness-first experiments.
 
+Development search accepts equal-size random and pathology-directed structured-patch pools derived
+from one seed. The worker gives active candidates in both pools the same development task-seed
+schedule and task-level budget, ranks cumulative typed observations after each round, and applies a
+hard safety veto before stable score/cost/ID ordering. It exports evidence plus canonical random and
+evolution winner genomes. A separate `hidden-validation` run compares those winners with the fixed
+baseline before any final protocol is frozen.
+
 For final experiments, `evaluation prepare-freeze` derives arm candidate IDs, the exact sealed-task
 manifest digest, the shared tool set, and the arm safety-policy digest from the same inputs consumed
 by `evaluation run`. `evaluation freeze` seals the reviewed record. A final run loads that record

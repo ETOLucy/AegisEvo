@@ -31,7 +31,8 @@ controls, and deterministic comparative reporting. No real benchmark score is co
 the checkout has neither sufficient benchmark manifests nor matching pinned source checkouts. See the
 [detailed real-evaluation tutorial](docs/operations/real-evaluation.md), which covers local dataset
 layout, gold validation, equal-budget calibration and development, automatic freeze preparation,
-final authorization, reporting, reruns, and privacy-safe publication.
+structured candidate pools, paired successive halving, hidden validation, final authorization,
+reporting, reruns, and privacy-safe publication.
 
 ## Run The Demo
 

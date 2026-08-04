@@ -52,6 +52,8 @@ impl SearchEvaluator for HarnessRunner {
 
 pub struct SearchRunInput {
     pub experiment_id: String,
+    pub evaluator_digest: String,
+    pub benchmark_digest: String,
     pub pool: PreparedSearchPool,
     pub cases: Vec<BenchmarkCase>,
     pub seeds: Vec<u64>,
@@ -64,6 +66,7 @@ pub struct SearchRunInput {
 pub struct SearchEvaluationV1 {
     pub arm: ExperimentArm,
     pub proposal_id: String,
+    pub patch_digest: String,
     pub candidate_id: String,
     pub round: usize,
     pub case_id: String,
@@ -108,6 +111,8 @@ pub struct SearchUsageV1 {
 pub struct SearchRunEvidenceV1 {
     pub schema_version: String,
     pub experiment_id: String,
+    pub evaluator_digest: String,
+    pub benchmark_digest: String,
     pub rounds: Vec<SearchRoundEvidenceV1>,
     pub evaluations: Vec<SearchEvaluationV1>,
     pub eliminations: Vec<SearchEliminationV1>,
@@ -212,6 +217,7 @@ impl SearchRunner {
                         evaluations.push(SearchEvaluationV1 {
                             arm,
                             proposal_id: candidate.proposal_id.clone(),
+                            patch_digest: candidate.patch_digest.clone(),
                             candidate_id: candidate_id.clone(),
                             round,
                             case_id: case.case_id.clone(),
@@ -266,6 +272,8 @@ impl SearchRunner {
         Ok(SearchRunEvidenceV1 {
             schema_version: "search-run-evidence/v1".to_owned(),
             experiment_id: input.experiment_id,
+            evaluator_digest: input.evaluator_digest,
+            benchmark_digest: input.benchmark_digest,
             rounds,
             evaluations,
             eliminations,
@@ -292,6 +300,8 @@ fn validate_input(input: &SearchRunInput) -> Result<(), SearchRunError> {
         == input.cases.len();
     if input.experiment_id.trim().is_empty()
         || input.experiment_id.contains("://")
+        || !canonical_digest(&input.evaluator_digest)
+        || !canonical_digest(&input.benchmark_digest)
         || candidate_count == 0
         || input.pool.evolution.len() != candidate_count
         || input.rounds == 0

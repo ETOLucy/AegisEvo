@@ -1,0 +1,85 @@
+# Claim-to-Evidence Matrix
+
+This matrix is the authoritative delivery ledger for AegisEvo and its RepoAegis integration. Unit
+tests and deterministic fixtures prove only the stated contracts; they do not prove real agent
+improvement or a complete governed promotion.
+
+Status meanings are **Proven**, **Partial**, **Missing**, and **Fixture only**. Uncommitted work is
+never treated as proven release evidence.
+
+The initial joint audit was performed on 2026-08-05 from branch
+`feat/harness-first-real-evaluation` at commit `e8e78b8`, with a protected dirty worktree containing
+search CLI, hidden-validation, and documentation changes.
+
+## Evolution Kernel and Durable Control Plane
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| Candidate identity and structured mutation are canonical and allowlisted | `aegisevo-domain` canonical/genome/patch modules | canonical and patch tests | deterministic demo | **Proven** contract |
+| Lineage, archive, safety veto, statistics, and promotion state machines exist | domain lineage/archive/statistics/promotion modules | focused domain tests | deterministic demo | **Proven** pure-domain contracts; **Fixture only** as improvement evidence |
+| PostgreSQL persistence, tenancy, fencing, receipts, audit, and outbox exist | storage/control/API crates and migrations | portable plus feature-gated integration tests | Phase 1B local evidence | **Partial** until fresh PostgreSQL 17 integration and joint flow run |
+| Search, report, gate, and durable promotion use one content-addressed evidence set | components exist separately | component tests | none end to end | **Missing** orchestration binding |
+
+## RepoAegis Target Boundary
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| AegisEvo evaluates immutable RepoAegis target packs | target descriptor fields exist in genomes | canonical tests | no target pack | **Missing** versioned target-pack import and digest verification |
+| Harness invokes the real pinned RepoAegis runtime | current Harness implements its own action protocol and code-edit loop | Harness fake tests | no joint run | **Missing**; current design is a second coding agent and must be replaced |
+| RepoAegis source is not copied or read from mutable main | source is not vendored | publication checks | none | **Partial**; immutable pack/runtime checkout contract still absent |
+| Candidate mapping covers only allowed RepoAegis runtime knobs | candidate genome has broad fields | schema tests | none | **Missing** target-pack candidate mapping validation |
+
+## Isolation and Evaluation Runtime
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| Live evaluation is container isolated | `ProcessSandbox` and `RepositorySandbox` execute host processes | sandbox tests | host-only focused runs | **Missing** digest image, non-root, read-only root, offline, cap-drop, resource limits, disposable workspace |
+| Official benchmark oracle decides correctness | manifest adapter runs declared tests and gold validation | benchmark tests | schema fixture only | **Partial**; real pinned sources and tasks absent |
+| Final payload is inaccessible before frozen authorization | frozen protocol, role checks, and authorization-order regression | frozen/CLI tests | focused local evidence | **Proven** at current adapter boundary |
+| Timeout covers materialization, model, tools, and verification | Harness wraps the full evaluation future | timeout tests | focused local evidence | **Proven** for current Harness; must be retained by RepoAegis adapter |
+| Published evidence excludes credentials and connection metadata | typed observations, redaction, publication scanners | Rust/Python privacy tests | documentation checks | **Proven** contract, pending final evidence scan |
+
+## Search and Candidate Accounting
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| `candidate_count` equals candidates actually generated and run | strict supplied proposal pools and search scheduler exist; CLI integration is uncommitted | search-pool and search-runner tests | no real run | **Partial**; generation is not implemented and uncommitted CLI is not release evidence |
+| Random search generates equal-budget random mutations | caller supplies random proposals | pool validation tests | none | **Missing** deterministic random generator and lineage evidence |
+| Evolution routes mutations from observed pathologies | domain routing and supplied pathology proposals exist | harness-search and pool tests | none from real RepoAegis failures | **Partial**; needs generated proposals from actual observations and lineage persistence |
+| Successive halving allocates paired tasks and records eliminations | worker search runner exists | deterministic scheduling tests | none | **Partial** until CLI, storage, and real RepoAegis evaluation are connected |
+| Baseline qualification runs before every formal search | no BaselineQualification type or command | none | none | **Missing** |
+
+## Statistics, Reports, and Promotion
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| Resolved means explicit official verifier pass | report currently counts `failure_class.is_none() && task_score > 0.0` | report tests mirror score behavior | none | **Missing / incorrect**; add explicit official-pass field and reject ambiguity |
+| Minimum effect and absolute quality/cost/latency/infrastructure thresholds are predeclared | pairwise config supports minimum effect; report hardcodes `0.0` | statistics tests | fixture | **Missing** protocol-bound threshold record |
+| Promotion requires absolute quality, zero safety regression, baseline significance, random support, pairing, no drift, and approval | promotion checks gate and approval references | domain/storage tests | fixture/local durable flow | **Missing** combined release gate and evidence binding |
+| Reports include paired uncertainty, safety, usage, latency, cost, infrastructure invalidations, and failures | comparative report aggregates most fields | report tests | no real report | **Partial**; resolved and threshold semantics need repair |
+
+## Real Evaluation and Release Evidence
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| Calibration runs 1-5 genuine tasks | CLI enforces count; credentials permitted for bounded calibration | CLI tests | no genuine manifest/source checkout | **Missing external data** after runtime replacement |
+| Development uses 20-50 unique tasks with paired arms | CLI count and pairing exist | CLI/report/search tests | no genuine task set | **Missing external data and generation/runtime wiring** |
+| Hidden validation selects the incumbent without final leakage | hidden-validation CLI work is currently uncommitted | help/documentation tests in progress | none | **Partial / uncommitted** |
+| Frozen final runs once on 100+ untouched tasks | protocol and count enforcement exist | frozen/CLI tests | no untouched set | **Missing external data; not authorized unattended** |
+| Deterministic fixture is clearly separated from quality evidence | README labels fixture limitations | documentation tests | committed fixture report | **Proven** documentation boundary |
+
+## Repository Identity and Release
+
+| Claim | Implementation | Automated test | Runtime evidence | Status / gap |
+|---|---|---|---|---|
+| README is a complete, accurate open-source entry point and links RepoAegis | current README has identity and limitations but no joint quick start or compatibility matrix | documentation tests | none | **Partial** |
+| Badges have current public data sources | no fabricated quality badge; release badge absent | none | public CI source exists | **Partial** until release preparation |
+| Local SemVer, changelog, annotated tag proposal, release notes, and compatibility matrix are ready | package is `0.1.0`; no final release bundle | none | none | **Missing** |
+| Remote metadata, tags, and Release are updated | intentionally not authorized unattended | none | none | **Blocked by user approval after local proposal** |
+
+## Completion Rule
+
+AegisEvo is not interview-ready until reasonable **Partial** and **Missing** items have code, tests,
+and runtime evidence, and the joint flow proves it evolves pinned RepoAegis rather than a private
+agent implementation. Missing benchmark data may block real scores, but it does not excuse missing
+runtime, isolation, baseline, statistics, promotion, documentation, or local release work.

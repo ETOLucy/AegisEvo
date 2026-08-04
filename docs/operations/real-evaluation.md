@@ -27,6 +27,7 @@ eval-root/
   manifests/
     calibration.json
     development.json
+    hidden-validation.json
     final.json
   genomes/
     baseline.json
@@ -61,13 +62,14 @@ Inspect the local importer interface, then convert each source export with its i
 python scripts/import_multi_swe_bench.py --help
 python scripts/import_multi_swe_bench.py --input calibration.jsonl --output eval-root/manifests/calibration.json --role development
 python scripts/import_multi_swe_bench.py --input development.jsonl --output eval-root/manifests/development.json --role development
+python scripts/import_multi_swe_bench.py --input hidden-validation.jsonl --output eval-root/manifests/hidden-validation.json --role hidden_validation
 python scripts/import_multi_swe_bench.py --input final.jsonl --output eval-root/manifests/final.json --role sealed_final
 ```
 
 Do not duplicate cases, synthesize tasks, or relabel previously observed tasks to meet a count.
 Calibration and development may share the `development` protocol role only when their case IDs are
-disjoint. Final cases must never be used for calibration, debugging, development, genome selection,
-or evaluator tuning.
+disjoint. Hidden-validation cases must also be disjoint and use their dedicated role. Final cases
+must never be used for calibration, debugging, development, genome selection, or evaluator tuning.
 
 For each manifest, verify that every source checkout is clean and contains its declared immutable
 commit. The runner copies the checkout into a fresh task directory, applies the benchmark test patch,
@@ -113,36 +115,79 @@ Confirm the output has bounded failures, correct token categories and model-call
 latency, no task payloads, and no connection metadata. Fix only execution or accounting defects.
 Do not cite calibration scores as model-quality evidence.
 
-## Run Development
+## Run Development Search
 
-Development accepts 20 to 50 disjoint genuine cases and runs all three arms over identical task-seed
-pairs. Keep the model and all budget flags identical for every arm; the command enforces a shared
-budget and equal tool sets.
+Development search accepts 20 to 50 disjoint genuine cases. It compares equal-size random and
+evolution candidate pools, not two manually selected genomes. Create a strict `search-pool/v1` JSON
+record with these fields:
+
+- `schema_version`: exactly `search-pool/v1`;
+- `seed_genome`: the complete baseline `candidate-genome/v1` object;
+- `random_search`: exactly `--candidate-count` structured proposals with `pathology: null`;
+- `evolution`: the same number of proposals, each with one development-only failure pathology.
+
+Every proposal contains `proposal_id`, `patch`, and `pathology`. The patch is a
+`structured-patch/v1` mutation whose single `parent_candidate_ids` entry is the canonical ID of
+`seed_genome`. It also includes proposer identity/version, deterministic seed, bounded rationale,
+expected pathology, estimated token/cost fields, and RFC 6902 `operations`. Random proposals may
+touch only the declared mutable fields. Evolution proposals must additionally match the field routed
+by their pathology: context loss routes to context/retrieval, execution failure to harness recovery,
+tool misuse or policy denial to tool policy, knowledge gap to prompts, and evaluator disagreement to
+coordination protocol. Pathology evidence references are canonical content digests, never task
+payloads or trajectories.
+
+Run both pools with the same candidate count, mutable fields, task-seed sequence, task-level budgets,
+and successive-halving rounds:
 
 ```powershell
-cargo run -p aegisevo-cli -- evaluation run --stage development --manifest eval-root/manifests/development.json `
-  --baseline-genome eval-root/genomes/baseline.json --random-genome eval-root/genomes/random.json `
-  --evolution-genome eval-root/genomes/evolution.json --sandbox-root eval-root `
-  --source-cache eval-root/sources --task-root eval-root/tasks/development `
+cargo run -p aegisevo-cli -- evaluation search --experiment-id development-search-001 `
+  --candidate-pool eval-root/genomes/search-pool.json --manifest eval-root/manifests/development.json `
+  --sandbox-root eval-root --source-cache eval-root/sources --task-root eval-root/tasks/search `
+  --git $git --cargo $cargo --rg $rg --seeds 7,11 --rounds 3 --candidate-count 4 `
+  --mutable-genome-fields prompts,context_modules,tool_policy,retrieval_policy,harness_parameters,coordination_protocol `
+  --evaluator-digest $evaluatorDigest --benchmark-digest $benchmarkDigest `
+  --max-model-calls 8 --max-total-tokens 20000 --max-output-tokens 2000 `
+  --time-limit-ms 120000 --evidence-output eval-root/evidence/search.json `
+  --random-winner-output eval-root/genomes/random-winner.json `
+  --evolution-winner-output eval-root/genomes/evolution-winner.json
+```
+
+The evidence records every candidate/patch digest, round allocation, safety elimination, winner,
+typed observation, token category, call, latency, cost, and normalized failure. A safety-vetoed
+candidate never advances; its unused budget is reported rather than spent. The random winner and
+evolution winner files are reconstructed genomes whose canonical IDs must match the evidence.
+
+## Run Hidden Validation
+
+Use 20 to 50 genuine `hidden_validation` cases that were not used to create proposals or run search.
+This stage compares baseline, random winner, and evolution winner over the same task-seed pairs.
+Keep the model and every task-level budget flag identical across all arms.
+
+```powershell
+cargo run -p aegisevo-cli -- evaluation run --stage hidden-validation --manifest eval-root/manifests/hidden-validation.json `
+  --baseline-genome eval-root/genomes/baseline.json --random-genome eval-root/genomes/random-winner.json `
+  --evolution-genome eval-root/genomes/evolution-winner.json --sandbox-root eval-root `
+  --source-cache eval-root/sources --task-root eval-root/tasks/hidden-validation `
   --git $git --cargo $cargo --rg $rg --seeds 7,11 --bootstrap-seed 17 `
   --protocol-digest $developmentDigest --evaluator-digest $evaluatorDigest `
   --benchmark-digest $benchmarkDigest --max-model-calls 8 --max-total-tokens 20000 `
   --max-output-tokens 2000 --time-limit-ms 120000 `
-  --output eval-root/evidence/development-observations.json
+  --output eval-root/evidence/hidden-validation-observations.json
 ```
 
-Generate the development comparison, inspect paired differences and uncertainty, and choose the
-incumbent using development evidence only:
+Generate the comparison, inspect paired differences and uncertainty, and choose the incumbent
+without final-set access:
 
 ```powershell
-cargo run -p aegisevo-cli -- report --input eval-root/evidence/development-observations.json `
-  --output eval-root/evidence/development-comparison.json
+cargo run -p aegisevo-cli -- report --input eval-root/evidence/hidden-validation-observations.json `
+  --output eval-root/evidence/hidden-validation-comparison.json
 ```
 
 If AegisEvo is not better, classify the dominant failures and change only the corresponding allowed
-genome fields. Re-run a new development experiment identity with the same comparison discipline.
-Stop optimization after success or two scoped development iterations without improvement. Never
-inspect or reuse final payloads to guide an iteration.
+genome fields. Re-run under a new development experiment identity. Any next validation must use a
+predeclared, previously unobserved hidden-validation fold; repeatedly tuning against one fold turns
+it into development data. Stop optimization after success or two scoped development iterations
+without improvement. Never inspect or reuse final payloads to guide an iteration.
 
 ## Freeze The Final Protocol
 

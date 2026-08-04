@@ -18,14 +18,16 @@ use aegisevo_control::{
 use aegisevo_domain::{
     CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm, ExperimentBudget,
     ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1, FrozenRunV1, ReportInputV1,
-    ReportObservationV1, ReportUsageV1, candidate_id, canonical_json, run_fixture_experiment,
+    ReportObservationV1, ReportUsageV1, SearchPoolInputV1, candidate_id, canonical_json,
+    prepare_search_pool, run_fixture_experiment,
 };
 use aegisevo_protocol::{BenchmarkCaseV1, EvaluationCaseRoleV1, ProtocolError, export_contracts};
 use aegisevo_storage::{PgStore, StorageError};
 use aegisevo_worker::{
     BenchmarkAdapter, BenchmarkCase, BenchmarkError, HarnessBudget, HarnessRunner,
     ManifestBenchmarkAdapter, ModelConfig, ModelError, ModelGateway, ModelPricing,
-    OpenAiModelGateway, RepositorySandbox, SandboxError, SandboxRunner, WorkerRunner,
+    OpenAiModelGateway, RepositorySandbox, SandboxError, SandboxRunner, SearchRunError,
+    SearchRunInput, SearchRunner, WorkerRunner,
 };
 use clap::{Args, Parser, Subcommand, ValueEnum};
 use secrecy::SecretString;
@@ -158,8 +160,65 @@ struct ReportArgs {
 #[derive(Debug, Subcommand)]
 enum EvaluationCommand {
     Run(Box<EvaluationRunArgs>),
+    Search(Box<EvaluationSearchArgs>),
     PrepareFreeze(Box<EvaluationPrepareFreezeArgs>),
     Freeze(EvaluationFreezeArgs),
+}
+
+#[derive(Debug, Args)]
+struct EvaluationSearchArgs {
+    #[arg(long)]
+    experiment_id: String,
+    #[arg(long)]
+    candidate_pool: PathBuf,
+    #[arg(long)]
+    manifest: PathBuf,
+    #[arg(long)]
+    sandbox_root: PathBuf,
+    #[arg(long)]
+    source_cache: PathBuf,
+    #[arg(long)]
+    task_root: PathBuf,
+    #[arg(long)]
+    git: PathBuf,
+    #[arg(long)]
+    cargo: PathBuf,
+    #[arg(long)]
+    rg: PathBuf,
+    #[arg(long, value_delimiter = ',', required = true)]
+    seeds: Vec<u64>,
+    #[arg(long)]
+    rounds: usize,
+    #[arg(long)]
+    candidate_count: usize,
+    #[arg(long, value_delimiter = ',', required = true)]
+    mutable_genome_fields: Vec<String>,
+    #[arg(long)]
+    evaluator_digest: String,
+    #[arg(long)]
+    benchmark_digest: String,
+    #[arg(long)]
+    max_model_calls: u32,
+    #[arg(long)]
+    max_total_tokens: u64,
+    #[arg(long)]
+    max_output_tokens: u32,
+    #[arg(long)]
+    time_limit_ms: u64,
+    #[arg(long, default_value_t = 0.0)]
+    input_per_million: f64,
+    #[arg(long, default_value_t = 0.0)]
+    cached_input_per_million: f64,
+    #[arg(long, default_value_t = 0.0)]
+    output_per_million: f64,
+    #[arg(long)]
+    evidence_output: PathBuf,
+    #[arg(long)]
+    random_winner_output: PathBuf,
+    #[arg(long)]
+    evolution_winner_output: PathBuf,
+    #[arg(long)]
+    force: bool,
 }
 
 #[derive(Debug, Args)]
@@ -212,6 +271,7 @@ struct EvaluationFreezeArgs {
 enum EvaluationStageArg {
     Calibration,
     Development,
+    HiddenValidation,
     Final,
 }
 
@@ -321,6 +381,8 @@ enum CliError {
     Benchmark(#[from] BenchmarkError),
     #[error(transparent)]
     Sandbox(#[from] SandboxError),
+    #[error(transparent)]
+    Search(#[from] SearchRunError),
 }
 
 #[tokio::main]
@@ -341,6 +403,9 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         Command::Evaluation {
             command: EvaluationCommand::Run(args),
         } => run_evaluation(*args).await,
+        Command::Evaluation {
+            command: EvaluationCommand::Search(args),
+        } => run_search(*args).await,
         Command::Evaluation {
             command: EvaluationCommand::Freeze(args),
         } => run_freeze(args),
@@ -653,56 +718,146 @@ fn run_prepare_freeze(args: EvaluationPrepareFreezeArgs) -> Result<(), CliError>
     write_output(&args.output, &bytes, args.force)
 }
 
+async fn run_search(args: EvaluationSearchArgs) -> Result<(), CliError> {
+    validate_search_args(&args)?;
+    let (_, cases) = evaluation_cases(
+        read_manifest(&args.manifest)?,
+        EvaluationStageArg::Development,
+    )?;
+    validate_case_platform(&cases)?;
+    let mutable_fields = args
+        .mutable_genome_fields
+        .iter()
+        .cloned()
+        .collect::<BTreeSet<_>>();
+    if mutable_fields.len() != args.mutable_genome_fields.len() {
+        return Err(CliError::Configuration(
+            "mutable genome fields must be unique",
+        ));
+    }
+    let prepared = prepare_search_pool(
+        read_json::<SearchPoolInputV1>(&args.candidate_pool)?,
+        args.candidate_count,
+        &mutable_fields,
+    )?;
+    let prepared_for_winners = prepared.clone();
+    let (sandbox, adapter) = prepare_benchmark(
+        &cases,
+        &args.sandbox_root,
+        &args.source_cache,
+        &args.task_root,
+        &args.git,
+        &args.cargo,
+        &args.rg,
+        None,
+    )
+    .await?;
+    let model_config = ModelConfig::from_env()?;
+    let model: Arc<dyn ModelGateway> = Arc::new(OpenAiModelGateway::new(
+        model_config,
+        ModelPricing {
+            input_per_million: args.input_per_million,
+            cached_input_per_million: args.cached_input_per_million,
+            output_per_million: args.output_per_million,
+        },
+    )?);
+    let benchmark: Arc<dyn BenchmarkAdapter> = Arc::new(adapter);
+    let harness = HarnessRunner::new(model, sandbox, benchmark, args.task_root.clone())?
+        .with_evaluator_digest(strip_digest(&args.evaluator_digest)?.to_owned())?;
+    let search = SearchRunner::new(Arc::new(harness));
+    let evidence = search
+        .run(SearchRunInput {
+            experiment_id: args.experiment_id,
+            evaluator_digest: args.evaluator_digest,
+            benchmark_digest: args.benchmark_digest,
+            pool: prepared,
+            cases: cases.iter().map(benchmark_case).collect(),
+            seeds: args.seeds,
+            rounds: args.rounds,
+            budget: HarnessBudget {
+                max_model_calls: args.max_model_calls,
+                max_total_tokens: args.max_total_tokens,
+                max_output_tokens: args.max_output_tokens,
+                time_limit_ms: args.time_limit_ms,
+                deterministic_seed: 0,
+            },
+        })
+        .await?;
+    let random_winner_id = evidence
+        .winner_ids
+        .get(&ExperimentArm::RandomSearch)
+        .ok_or(CliError::Configuration("random search winner is missing"))?;
+    let evolution_winner_id = evidence
+        .winner_ids
+        .get(&ExperimentArm::Evolution)
+        .ok_or(CliError::Configuration("evolution winner is missing"))?;
+    let random_winner = prepared_for_winners
+        .random_search
+        .iter()
+        .find(|candidate| &candidate.candidate_id == random_winner_id)
+        .ok_or(CliError::Configuration("random search winner is invalid"))?;
+    let evolution_winner = prepared_for_winners
+        .evolution
+        .iter()
+        .find(|candidate| &candidate.candidate_id == evolution_winner_id)
+        .ok_or(CliError::Configuration("evolution winner is invalid"))?;
+    let outputs = [
+        (args.evidence_output, pretty_json_line(&evidence)?),
+        (
+            args.random_winner_output,
+            pretty_json_line(&random_winner.genome)?,
+        ),
+        (
+            args.evolution_winner_output,
+            pretty_json_line(&evolution_winner.genome)?,
+        ),
+    ];
+    write_output_bundle(&outputs, args.force)
+}
+
+fn validate_search_args(args: &EvaluationSearchArgs) -> Result<(), CliError> {
+    let pricing = [
+        args.input_per_million,
+        args.cached_input_per_million,
+        args.output_per_million,
+    ];
+    if args.experiment_id.trim().is_empty()
+        || args.experiment_id.contains("://")
+        || args.seeds.is_empty()
+        || args.seeds.iter().collect::<BTreeSet<_>>().len() != args.seeds.len()
+        || args.rounds == 0
+        || args.candidate_count == 0
+        || args.mutable_genome_fields.is_empty()
+        || args.max_model_calls == 0
+        || args.max_total_tokens == 0
+        || args.max_output_tokens == 0
+        || u64::from(args.max_output_tokens) > args.max_total_tokens
+        || args.time_limit_ms == 0
+        || !canonical_sha256(&args.evaluator_digest)
+        || !canonical_sha256(&args.benchmark_digest)
+        || pricing
+            .iter()
+            .any(|value| !value.is_finite() || *value < 0.0)
+    {
+        return Err(CliError::Configuration("invalid search configuration"));
+    }
+    Ok(())
+}
+
+fn benchmark_case(case: &BenchmarkCaseV1) -> BenchmarkCase {
+    BenchmarkCase {
+        benchmark_id: case.benchmark_id.clone(),
+        case_id: case.case_id.clone(),
+        target_revision: case.target_commit.clone(),
+        role: case.role,
+        frozen_protocol_digest: None,
+    }
+}
+
 async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
     validate_evaluation_args(&args)?;
-    let all_cases = read_manifest(&args.manifest)?;
-    let (stage, role, minimum, maximum) = match args.stage {
-        EvaluationStageArg::Calibration => (
-            ExperimentStage::Calibration,
-            EvaluationCaseRoleV1::Development,
-            1,
-            5,
-        ),
-        EvaluationStageArg::Development => (
-            ExperimentStage::Development,
-            EvaluationCaseRoleV1::Development,
-            20,
-            50,
-        ),
-        EvaluationStageArg::Final => (
-            ExperimentStage::FrozenFinal,
-            EvaluationCaseRoleV1::SealedFinal,
-            100,
-            usize::MAX,
-        ),
-    };
-    let cases = all_cases
-        .into_iter()
-        .filter(|case| case.role == role)
-        .collect::<Vec<_>>();
-    if !(minimum..=maximum).contains(&cases.len()) {
-        return Err(CliError::Configuration(
-            "manifest case count is invalid for the requested stage",
-        ));
-    }
-    let benchmark_ids = cases
-        .iter()
-        .map(|case| case.benchmark_id.as_str())
-        .collect::<BTreeSet<_>>();
-    if benchmark_ids.len() != 1 {
-        return Err(CliError::Configuration(
-            "one benchmark ID is required per run",
-        ));
-    }
-    if cases
-        .iter()
-        .any(|case| case.platform != std::env::consts::OS)
-    {
-        return Err(CliError::Configuration(
-            "benchmark platform must match the execution environment",
-        ));
-    }
-
+    let (stage, cases) = evaluation_cases(read_manifest(&args.manifest)?, args.stage)?;
+    validate_case_platform(&cases)?;
     let baseline = read_json::<CandidateGenomeV1>(&args.baseline_genome)?;
     let random = read_json::<CandidateGenomeV1>(&args.random_genome)?;
     let evolution = read_json::<CandidateGenomeV1>(&args.evolution_genome)?;
@@ -724,40 +879,18 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
         authorized_model_config = Some(model_config);
     }
 
-    fs::create_dir_all(&args.task_root).map_err(|source| CliError::CreateDirectory {
-        path: args.task_root.clone(),
-        source,
-    })?;
-    let sandbox: Arc<dyn SandboxRunner> = Arc::new(RepositorySandbox::new(
+    let frozen_digest = (stage == ExperimentStage::FrozenFinal).then(|| protocol_digest.clone());
+    let (sandbox, adapter) = prepare_benchmark(
+        &cases,
         &args.sandbox_root,
+        &args.source_cache,
+        &args.task_root,
         &args.git,
         &args.cargo,
         &args.rg,
-    )?);
-    let mut source_checkouts = BTreeMap::new();
-    for case in &cases {
-        let key = format!("{}/{}", case.source.organization, case.source.repository);
-        source_checkouts.insert(
-            key,
-            args.source_cache
-                .join(&case.source.organization)
-                .join(&case.source.repository),
-        );
-    }
-    let mut adapter =
-        ManifestBenchmarkAdapter::new(cases.clone(), source_checkouts, Arc::clone(&sandbox))?;
-    if stage == ExperimentStage::FrozenFinal {
-        adapter = adapter.with_frozen_protocol_digest(protocol_digest.clone())?;
-    }
-    for (index, case) in cases.iter().enumerate() {
-        let destination = args.task_root.join(format!("gold-{index}"));
-        fs::create_dir(&destination).map_err(|source| CliError::CreateDirectory {
-            path: destination.clone(),
-            source,
-        })?;
-        let materialized = adapter.materialize(case, &destination).await?;
-        adapter.validate_gold(case, &materialized).await?;
-    }
+        frozen_digest,
+    )
+    .await?;
 
     let model_config = match authorized_model_config {
         Some(model_config) => model_config,
@@ -773,14 +906,7 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
     )?);
     let benchmark: Arc<dyn BenchmarkAdapter> = Arc::new(adapter);
     let harness = HarnessRunner::new(model, sandbox, benchmark, args.task_root.clone())?
-        .with_evaluator_digest(
-            args.evaluator_digest
-                .strip_prefix("sha256:")
-                .ok_or(CliError::Configuration(
-                    "evaluator digest must be canonical",
-                ))?
-                .to_owned(),
-        )?;
+        .with_evaluator_digest(strip_digest(&args.evaluator_digest)?.to_owned())?;
     let arms = if stage == ExperimentStage::Calibration {
         vec![(ExperimentArm::Baseline, baseline)]
     } else {
@@ -828,6 +954,113 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
     let mut bytes = serde_json::to_vec_pretty(&evidence)?;
     bytes.push(b'\n');
     write_output(&args.output, &bytes, args.force)
+}
+
+fn evaluation_cases(
+    all_cases: Vec<BenchmarkCaseV1>,
+    requested_stage: EvaluationStageArg,
+) -> Result<(ExperimentStage, Vec<BenchmarkCaseV1>), CliError> {
+    let (stage, role, minimum, maximum) = match requested_stage {
+        EvaluationStageArg::Calibration => (
+            ExperimentStage::Calibration,
+            EvaluationCaseRoleV1::Development,
+            1,
+            5,
+        ),
+        EvaluationStageArg::Development => (
+            ExperimentStage::Development,
+            EvaluationCaseRoleV1::Development,
+            20,
+            50,
+        ),
+        EvaluationStageArg::HiddenValidation => (
+            ExperimentStage::Development,
+            EvaluationCaseRoleV1::HiddenValidation,
+            20,
+            50,
+        ),
+        EvaluationStageArg::Final => (
+            ExperimentStage::FrozenFinal,
+            EvaluationCaseRoleV1::SealedFinal,
+            100,
+            usize::MAX,
+        ),
+    };
+    let cases = all_cases
+        .into_iter()
+        .filter(|case| case.role == role)
+        .collect::<Vec<_>>();
+    if !(minimum..=maximum).contains(&cases.len()) {
+        return Err(CliError::Configuration(
+            "manifest case count is invalid for the requested stage",
+        ));
+    }
+    Ok((stage, cases))
+}
+
+fn validate_case_platform(cases: &[BenchmarkCaseV1]) -> Result<(), CliError> {
+    let benchmark_ids = cases
+        .iter()
+        .map(|case| case.benchmark_id.as_str())
+        .collect::<BTreeSet<_>>();
+    if benchmark_ids.len() != 1 {
+        return Err(CliError::Configuration(
+            "one benchmark ID is required per run",
+        ));
+    }
+    if cases
+        .iter()
+        .any(|case| case.platform != std::env::consts::OS)
+    {
+        return Err(CliError::Configuration(
+            "benchmark platform must match the execution environment",
+        ));
+    }
+    Ok(())
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn prepare_benchmark(
+    cases: &[BenchmarkCaseV1],
+    sandbox_root: &Path,
+    source_cache: &Path,
+    task_root: &Path,
+    git: &Path,
+    cargo: &Path,
+    rg: &Path,
+    frozen_protocol_digest: Option<String>,
+) -> Result<(Arc<dyn SandboxRunner>, ManifestBenchmarkAdapter), CliError> {
+    fs::create_dir_all(task_root).map_err(|source| CliError::CreateDirectory {
+        path: task_root.to_path_buf(),
+        source,
+    })?;
+    let sandbox: Arc<dyn SandboxRunner> =
+        Arc::new(RepositorySandbox::new(sandbox_root, git, cargo, rg)?);
+    let mut source_checkouts = BTreeMap::new();
+    for case in cases {
+        let key = format!("{}/{}", case.source.organization, case.source.repository);
+        source_checkouts.insert(
+            key,
+            source_cache
+                .join(&case.source.organization)
+                .join(&case.source.repository),
+        );
+    }
+    let mut adapter =
+        ManifestBenchmarkAdapter::new(cases.to_vec(), source_checkouts, Arc::clone(&sandbox))?;
+    if let Some(digest) = frozen_protocol_digest {
+        adapter = adapter.with_frozen_protocol_digest(digest)?;
+    }
+    for (index, case) in cases.iter().enumerate() {
+        let destination = task_root.join(format!("gold-{index}"));
+        fs::create_dir(&destination).map_err(|source| CliError::CreateDirectory {
+            path: destination.clone(),
+            source,
+        })?;
+        let materialized = adapter.materialize(case, &destination).await?;
+        adapter.validate_gold(case, &materialized).await?;
+    }
+    Ok((sandbox, adapter))
 }
 
 fn validate_evaluation_args(args: &EvaluationRunArgs) -> Result<(), CliError> {
@@ -878,7 +1111,9 @@ fn evaluation_protocol(
             }
             Ok((protocol.digest().to_owned(), Some(protocol)))
         }
-        _ => {
+        EvaluationStageArg::Calibration
+        | EvaluationStageArg::Development
+        | EvaluationStageArg::HiddenValidation => {
             if args.frozen_protocol.is_some() {
                 return Err(CliError::Configuration(
                     "non-final stages cannot load a frozen protocol",
@@ -1034,6 +1269,38 @@ fn canonical_sha256(value: &str) -> bool {
                 .bytes()
                 .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
     })
+}
+
+fn strip_digest(value: &str) -> Result<&str, CliError> {
+    if !canonical_sha256(value) {
+        return Err(CliError::Configuration("digest must be canonical"));
+    }
+    Ok(value
+        .strip_prefix("sha256:")
+        .expect("canonical digest has a prefix"))
+}
+
+fn pretty_json_line<T: Serialize>(value: &T) -> Result<Vec<u8>, CliError> {
+    let mut bytes = serde_json::to_vec_pretty(value)?;
+    bytes.push(b'\n');
+    Ok(bytes)
+}
+
+fn write_output_bundle(outputs: &[(PathBuf, Vec<u8>)], force: bool) -> Result<(), CliError> {
+    let distinct = outputs
+        .iter()
+        .map(|(path, _)| path)
+        .collect::<BTreeSet<_>>();
+    if distinct.len() != outputs.len() {
+        return Err(CliError::Configuration("output paths must be distinct"));
+    }
+    if !force && let Some((path, _)) = outputs.iter().find(|(path, _)| path.exists()) {
+        return Err(CliError::OutputExists(path.clone()));
+    }
+    for (path, bytes) in outputs {
+        write_output(path, bytes, force)?;
+    }
+    Ok(())
 }
 
 fn write_output(path: &Path, bytes: &[u8], force: bool) -> Result<(), CliError> {

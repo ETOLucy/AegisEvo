@@ -51,6 +51,11 @@ def test_real_evaluation_guide_states_claim_boundaries_and_privacy() -> None:
     assert "OPENAI_MODEL" in guide
     assert "OPENAI_MODEL_VERSION" in guide
     assert "evaluation prepare-freeze" in guide
+    assert "evaluation search" in guide
+    assert "search-pool/v1" in guide
+    assert "random winner" in guide.lower()
+    assert "evolution winner" in guide.lower()
+    assert "same task-seed" in guide.lower()
     for option in ["--evaluator-digest", "--benchmark-digest", "--time-limit-ms"]:
         assert guide.count(option) >= 3
     for step in [

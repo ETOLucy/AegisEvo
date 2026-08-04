@@ -139,6 +139,8 @@ impl SearchEvaluator for FakeEvaluator {
 fn input(pool: PreparedSearchPool, rounds: usize) -> SearchRunInput {
     SearchRunInput {
         experiment_id: "development-search-1".to_owned(),
+        evaluator_digest: format!("sha256:{}", "d".repeat(64)),
+        benchmark_digest: format!("sha256:{}", "e".repeat(64)),
         pool,
         cases: (0..7)
             .map(|index| case(index, EvaluationCaseRoleV1::Development))
