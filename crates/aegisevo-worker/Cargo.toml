@@ -7,9 +7,12 @@ license.workspace = true
 
 [dependencies]
 aegisevo-control = { path = "../aegisevo-control" }
+aegisevo-protocol = { path = "../aegisevo-protocol" }
 aegisevo-storage = { path = "../aegisevo-storage" }
+async-trait.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sha2.workspace = true
 tokio.workspace = true
 time.workspace = true
+thiserror.workspace = true
