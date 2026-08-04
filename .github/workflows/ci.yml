@@ -115,8 +115,17 @@ jobs:
           cargo install cargo-audit --locked --version 0.22.2
           python -m pip install pip-audit==2.10.1
 
+      - name: Verify inactive RSA advisory path
+        shell: bash
+        run: |
+          if cargo tree -i rsa -e normal 2>&1 | grep -q '^rsa '; then
+            echo "RUSTSEC-2023-0071 exception is invalid: rsa is active" >&2
+            exit 1
+          fi
+
       - name: Audit Rust dependencies
-        run: cargo audit
+        # RUSTSEC-2023-0071 is lockfile-only through disabled sqlx-mysql.
+        run: cargo audit --ignore RUSTSEC-2023-0071
 
       - name: Audit Python dependencies
         run: python -m pip_audit python --strict --progress-spinner off

@@ -141,6 +141,9 @@ def test_ci_runs_portable_and_postgres_phase_1b_gates() -> None:
     assert "postgres:17-bookworm" in workflow
     assert "cargo test -p aegisevo-storage --features postgres-integration" in workflow
     assert "cargo test -p aegisevo-api --features postgres-integration" in workflow
+    assert "cargo audit --ignore RUSTSEC-2023-0071" in workflow
+    assert workflow.count("--ignore RUSTSEC-") == 1
+    assert "cargo tree -i rsa -e normal" in workflow
     assert "OPENAI_API_KEY" not in workflow
     assert "GITHUB_TOKEN" not in workflow
 

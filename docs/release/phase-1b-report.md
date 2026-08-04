@@ -17,6 +17,14 @@ not execute arbitrary candidate code, and is not a production deployment.
 - JSON contracts are regenerated and byte-compared with `contracts/v1`.
 - The dependency audit remains a separate visible CI job.
 
+## Dependency Audit Exception
+
+`RUSTSEC-2023-0071` is ignored only because `rsa` is lockfile-only through the inactive
+`sqlx-mysql` dependency path. CI verifies this condition with `cargo tree -i rsa -e normal` before
+running the audit; the exception is invalid when that command reports an active inverse dependency
+path. Enabling MySQL support requires re-reviewing this exception. Remove the exception when
+dependency resolution no longer includes the inactive path.
+
 ## Security Boundaries
 
 The development token adapter stores configured SHA-256 digests, compares them in constant time,
