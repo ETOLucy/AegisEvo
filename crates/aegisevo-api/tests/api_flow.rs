@@ -1,3 +1,5 @@
+#![cfg(feature = "postgres-integration")]
+
 use std::collections::BTreeSet;
 
 use aegisevo_api::{ApiState, LocalTokenAuthenticator, build_router};
