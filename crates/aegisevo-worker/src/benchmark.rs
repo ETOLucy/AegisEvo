@@ -1,5 +1,6 @@
 use std::path::{Path, PathBuf};
 
+use aegisevo_protocol::EvaluationCaseRoleV1;
 use async_trait::async_trait;
 use thiserror::Error;
 
@@ -8,6 +9,7 @@ pub struct BenchmarkCase {
     pub benchmark_id: String,
     pub case_id: String,
     pub target_revision: String,
+    pub role: EvaluationCaseRoleV1,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

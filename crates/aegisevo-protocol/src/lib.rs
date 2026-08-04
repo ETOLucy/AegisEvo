@@ -9,12 +9,59 @@ use schemars::{JsonSchema, schema_for};
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-#[derive(Clone, Copy, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum EvaluationCaseRoleV1 {
     Development,
     HiddenValidation,
     SealedFinal,
+}
+
+#[derive(Clone, Copy, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum BenchmarkToolV1 {
+    Cargo,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BenchmarkActionV1 {
+    pub tool: BenchmarkToolV1,
+    pub arguments: Vec<String>,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BenchmarkSourceV1 {
+    pub organization: String,
+    pub repository: String,
+    pub pull_number: u64,
+    pub language: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BenchmarkContentDigestsV1 {
+    pub target_commit: String,
+    pub test_patch: String,
+    pub gold_patch: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct BenchmarkCaseV1 {
+    pub schema_version: String,
+    pub benchmark_id: String,
+    pub case_id: String,
+    pub role: EvaluationCaseRoleV1,
+    pub source: BenchmarkSourceV1,
+    pub target_commit: String,
+    pub platform: String,
+    pub setup_actions: Vec<BenchmarkActionV1>,
+    pub official_test: BenchmarkActionV1,
+    pub test_patch: String,
+    pub gold_patch: String,
+    pub content_digests: BenchmarkContentDigestsV1,
 }
 
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
@@ -111,6 +158,11 @@ pub fn export_contracts(output_dir: &Path) -> Result<(), ProtocolError> {
         output_dir,
         "candidate-genome.schema.json",
         &schema_for!(CandidateGenomeV1),
+    )?;
+    write_schema(
+        output_dir,
+        "benchmark-case.schema.json",
+        &schema_for!(BenchmarkCaseV1),
     )?;
     write_schema(
         output_dir,

@@ -88,6 +88,7 @@ async fn provider_neutral_ports_return_typed_results() {
         benchmark_id: "fixture-benchmark".to_owned(),
         case_id: "case-1".to_owned(),
         target_revision: "revision-1".to_owned(),
+        role: aegisevo_protocol::EvaluationCaseRoleV1::Development,
     };
     let materialized = FakeBenchmark
         .materialize(&case, &temporary)

@@ -1,6 +1,7 @@
 mod benchmark;
 mod config;
 mod evaluator;
+mod manifest_benchmark;
 mod model;
 mod openai_gateway;
 mod process_sandbox;
@@ -13,6 +14,7 @@ pub use benchmark::{
 };
 pub use config::ModelConfig;
 pub use evaluator::{DeterministicEvaluator, WorkerCapability};
+pub use manifest_benchmark::ManifestBenchmarkAdapter;
 pub use model::{ModelError, ModelGateway, ModelRequest, ModelResponse};
 pub use openai_gateway::{ModelPricing, OpenAiModelGateway};
 pub use process_sandbox::ProcessSandbox;

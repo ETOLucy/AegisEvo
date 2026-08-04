@@ -81,6 +81,34 @@ fn evaluation_observation_schema_requires_usage_without_connection_metadata() {
 }
 
 #[test]
+fn benchmark_case_schema_is_strict_and_contains_no_connection_metadata() {
+    let output = tempfile::tempdir().expect("temporary output");
+    export_contracts(output.path()).expect("contracts should export");
+    let schema: Value = serde_json::from_slice(
+        &fs::read(output.path().join("benchmark-case.schema.json"))
+            .expect("benchmark schema should exist"),
+    )
+    .expect("benchmark schema should be JSON");
+
+    assert_eq!(schema["title"], "BenchmarkCaseV1");
+    assert_eq!(schema["additionalProperties"], false);
+    let required = schema["required"].as_array().expect("required fields");
+    for field in ["schema_version", "role", "target_commit", "content_digests"] {
+        assert!(required.contains(&Value::String(field.to_owned())));
+    }
+    let encoded = serde_json::to_string(&schema).unwrap().to_ascii_lowercase();
+    for forbidden in [
+        "endpoint",
+        "base_url",
+        "proxy",
+        "credential",
+        "authorization",
+    ] {
+        assert!(!encoded.contains(forbidden));
+    }
+}
+
+#[test]
 fn candidate_fixture_round_trips_and_matches_digest() {
     let candidate: CandidateGenomeV1 =
         serde_json::from_str(VALID_FIXTURE).expect("valid fixture should deserialize");

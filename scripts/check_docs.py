@@ -15,6 +15,7 @@ import yaml
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_NAMES = (
+    "benchmark-case.schema.json",
     "candidate-genome.schema.json",
     "evaluation-observation.schema.json",
     "problem.schema.json",

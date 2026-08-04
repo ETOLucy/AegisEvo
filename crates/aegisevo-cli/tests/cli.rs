@@ -98,6 +98,7 @@ fn contracts_export_writes_only_the_versioned_schemas() {
     assert_eq!(
         names,
         [
+            "benchmark-case.schema.json",
             "candidate-genome.schema.json",
             "evaluation-observation.schema.json",
             "problem.schema.json"

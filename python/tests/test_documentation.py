@@ -237,6 +237,8 @@ def test_checker_rejects_generated_contract_drift(tmp_path: Path) -> None:
     generated = tmp_path / "generated"
     committed.mkdir()
     generated.mkdir()
+    (committed / "benchmark-case.schema.json").write_text("{}\n", encoding="utf-8")
+    (generated / "benchmark-case.schema.json").write_text("{}\n", encoding="utf-8")
     (committed / "candidate-genome.schema.json").write_text("{}\n", encoding="utf-8")
     (generated / "candidate-genome.schema.json").write_text(
         '{"changed":true}\n', encoding="utf-8"

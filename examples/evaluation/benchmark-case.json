@@ -1,0 +1,29 @@
+{
+  "schema_version": "benchmark-case/v1",
+  "benchmark_id": "multi-swe-bench",
+  "case_id": "fixture-org/fixture-repo#17",
+  "role": "development",
+  "source": {
+    "organization": "fixture-org",
+    "repository": "fixture-repo",
+    "pull_number": 17,
+    "language": "rust"
+  },
+  "target_commit": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  "platform": "linux",
+  "setup_actions": [],
+  "official_test": {
+    "tool": "cargo",
+    "arguments": [
+      "test",
+      "--workspace"
+    ]
+  },
+  "test_patch": "diff --git a/test b/test\n",
+  "gold_patch": "diff --git a/src b/src\n",
+  "content_digests": {
+    "target_commit": "e33cdf9c7f7120b98e8c78408953e07f2ecd183006b5606df349b4c212acf43e",
+    "test_patch": "3fc8314a049d9a79c6e0a01fb682b2242eb15b06e68bd0b329f5cc83e9336a49",
+    "gold_patch": "ee1657faa015b0def7fcd2471400b441e56a733612c940f75fd30846771eee35"
+  }
+}

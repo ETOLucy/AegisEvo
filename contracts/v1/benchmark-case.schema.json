@@ -1,0 +1,142 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "BenchmarkCaseV1",
+  "type": "object",
+  "properties": {
+    "benchmark_id": {
+      "type": "string"
+    },
+    "case_id": {
+      "type": "string"
+    },
+    "content_digests": {
+      "$ref": "#/$defs/BenchmarkContentDigestsV1"
+    },
+    "gold_patch": {
+      "type": "string"
+    },
+    "official_test": {
+      "$ref": "#/$defs/BenchmarkActionV1"
+    },
+    "platform": {
+      "type": "string"
+    },
+    "role": {
+      "$ref": "#/$defs/EvaluationCaseRoleV1"
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "setup_actions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/BenchmarkActionV1"
+      }
+    },
+    "source": {
+      "$ref": "#/$defs/BenchmarkSourceV1"
+    },
+    "target_commit": {
+      "type": "string"
+    },
+    "test_patch": {
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "benchmark_id",
+    "case_id",
+    "role",
+    "source",
+    "target_commit",
+    "platform",
+    "setup_actions",
+    "official_test",
+    "test_patch",
+    "gold_patch",
+    "content_digests"
+  ],
+  "$defs": {
+    "BenchmarkActionV1": {
+      "type": "object",
+      "properties": {
+        "arguments": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "tool": {
+          "$ref": "#/$defs/BenchmarkToolV1"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "tool",
+        "arguments"
+      ]
+    },
+    "BenchmarkContentDigestsV1": {
+      "type": "object",
+      "properties": {
+        "gold_patch": {
+          "type": "string"
+        },
+        "target_commit": {
+          "type": "string"
+        },
+        "test_patch": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "target_commit",
+        "test_patch",
+        "gold_patch"
+      ]
+    },
+    "BenchmarkSourceV1": {
+      "type": "object",
+      "properties": {
+        "language": {
+          "type": "string"
+        },
+        "organization": {
+          "type": "string"
+        },
+        "pull_number": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "repository": {
+          "type": "string"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "organization",
+        "repository",
+        "pull_number",
+        "language"
+      ]
+    },
+    "BenchmarkToolV1": {
+      "type": "string",
+      "enum": [
+        "cargo"
+      ]
+    },
+    "EvaluationCaseRoleV1": {
+      "type": "string",
+      "enum": [
+        "development",
+        "hidden_validation",
+        "sealed_final"
+      ]
+    }
+  }
+}
