@@ -3,6 +3,7 @@ mod canonical;
 mod demo;
 mod error;
 mod experiment_arm;
+mod frozen_protocol;
 mod genome;
 mod harness_search;
 mod lineage;
@@ -21,6 +22,7 @@ pub use error::DomainError;
 pub use experiment_arm::{
     ExperimentArm, ExperimentAssignment, ExperimentBudget, ExperimentPlan, ExperimentStage,
 };
+pub use frozen_protocol::{FrozenProtocolInputV1, FrozenProtocolV1};
 pub use genome::{CandidateGenomeV1, TargetContractV1};
 pub use harness_search::{
     AllocationDecision, EliminationDecision, HarnessGene, PathologyChildProvenance,

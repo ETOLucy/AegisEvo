@@ -10,6 +10,7 @@ pub struct BenchmarkCase {
     pub case_id: String,
     pub target_revision: String,
     pub role: EvaluationCaseRoleV1,
+    pub frozen_protocol_digest: Option<String>,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]

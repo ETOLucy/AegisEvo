@@ -166,6 +166,7 @@ fn case() -> BenchmarkCase {
         case_id: "fixture/repo#17".to_owned(),
         target_revision: "a".repeat(40),
         role: EvaluationCaseRoleV1::Development,
+        frozen_protocol_digest: None,
     }
 }
 

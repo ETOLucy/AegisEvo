@@ -1,5 +1,7 @@
 use std::{collections::BTreeSet, sync::Arc};
 
+use serde::{Deserialize, Serialize};
+
 use crate::DomainError;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -16,7 +18,8 @@ pub enum ExperimentStage {
     FrozenFinal,
 }
 
-#[derive(Clone, Debug, Eq, PartialEq)]
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct ExperimentBudget {
     pub model_name: String,
     pub max_model_calls: u32,

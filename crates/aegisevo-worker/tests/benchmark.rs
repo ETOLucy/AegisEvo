@@ -226,6 +226,7 @@ async fn development_role_cannot_materialize_a_sealed_final_case_through_the_tra
         case_id: case.case_id,
         target_revision: case.target_commit,
         role: EvaluationCaseRoleV1::Development,
+        frozen_protocol_digest: None,
     };
 
     assert_eq!(
@@ -233,6 +234,47 @@ async fn development_role_cannot_materialize_a_sealed_final_case_through_the_tra
             .await
             .unwrap_err(),
         BenchmarkError::RoleDenied
+    );
+}
+
+#[tokio::test]
+async fn sealed_final_materialization_requires_the_matching_freeze_digest() {
+    let source = tempfile::tempdir().unwrap();
+    let case = fixture_case(EvaluationCaseRoleV1::SealedFinal);
+    let destination = tempfile::tempdir().unwrap();
+    let digest = format!("sha256:{}", "f".repeat(64));
+    let (adapter, _) = fixture_adapter(
+        source.path(),
+        case.clone(),
+        case.target_commit.clone(),
+        false,
+    );
+    let adapter = adapter.with_frozen_protocol_digest(digest.clone()).unwrap();
+    let mut request = aegisevo_worker::BenchmarkCase {
+        benchmark_id: case.benchmark_id,
+        case_id: case.case_id,
+        target_revision: case.target_commit,
+        role: EvaluationCaseRoleV1::SealedFinal,
+        frozen_protocol_digest: None,
+    };
+    assert_eq!(
+        BenchmarkAdapter::materialize(&adapter, &request, destination.path())
+            .await
+            .unwrap_err(),
+        BenchmarkError::RoleDenied
+    );
+    request.frozen_protocol_digest = Some(format!("sha256:{}", "e".repeat(64)));
+    assert_eq!(
+        BenchmarkAdapter::materialize(&adapter, &request, destination.path())
+            .await
+            .unwrap_err(),
+        BenchmarkError::RoleDenied
+    );
+    request.frozen_protocol_digest = Some(digest);
+    assert!(
+        BenchmarkAdapter::materialize(&adapter, &request, destination.path())
+            .await
+            .is_ok()
     );
 }
 
@@ -401,8 +443,47 @@ fn sealed_final_cases_are_not_visible_to_development_queries() {
 
     assert_eq!(
         adapter
-            .case_for_role("fixture/repo#17", EvaluationCaseRoleV1::Development)
+            .case_for_role("fixture/repo#17", EvaluationCaseRoleV1::Development, None)
             .unwrap_err(),
         BenchmarkError::RoleDenied
+    );
+}
+
+#[test]
+fn final_identifiers_are_visible_without_exposing_final_payloads() {
+    let source = tempfile::tempdir().unwrap();
+    let case = fixture_case(EvaluationCaseRoleV1::SealedFinal);
+    let (adapter, _) = fixture_adapter(source.path(), case, "a".repeat(40), false);
+    assert_eq!(adapter.case_ids(), vec!["fixture/repo#17"]);
+    assert_eq!(
+        adapter
+            .case_for_role("fixture/repo#17", EvaluationCaseRoleV1::Development, None)
+            .unwrap_err(),
+        BenchmarkError::RoleDenied
+    );
+}
+
+#[test]
+fn final_payload_lookup_requires_the_matching_freeze_digest() {
+    let source = tempfile::tempdir().unwrap();
+    let case = fixture_case(EvaluationCaseRoleV1::SealedFinal);
+    let digest = format!("sha256:{}", "f".repeat(64));
+    let (adapter, _) = fixture_adapter(source.path(), case, "a".repeat(40), false);
+    let adapter = adapter.with_frozen_protocol_digest(digest.clone()).unwrap();
+
+    assert_eq!(
+        adapter
+            .case_for_role("fixture/repo#17", EvaluationCaseRoleV1::SealedFinal, None)
+            .unwrap_err(),
+        BenchmarkError::RoleDenied
+    );
+    assert!(
+        adapter
+            .case_for_role(
+                "fixture/repo#17",
+                EvaluationCaseRoleV1::SealedFinal,
+                Some(&digest)
+            )
+            .is_ok()
     );
 }

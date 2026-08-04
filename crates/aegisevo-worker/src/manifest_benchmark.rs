@@ -21,6 +21,7 @@ pub struct ManifestBenchmarkAdapter {
     cases: BTreeMap<String, BenchmarkCaseV1>,
     source_checkouts: BTreeMap<String, PathBuf>,
     sandbox: Arc<dyn SandboxRunner>,
+    frozen_protocol_digest: Option<String>,
 }
 
 #[async_trait]
@@ -40,6 +41,14 @@ impl BenchmarkAdapter for ManifestBenchmarkAdapter {
             return Err(BenchmarkError::InvalidCase);
         }
         if case.role != requested.role {
+            return Err(BenchmarkError::RoleDenied);
+        }
+        if case.role == EvaluationCaseRoleV1::SealedFinal
+            && requested.frozen_protocol_digest.as_deref() != self.frozen_protocol_digest.as_deref()
+        {
+            return Err(BenchmarkError::RoleDenied);
+        }
+        if case.role == EvaluationCaseRoleV1::SealedFinal && self.frozen_protocol_digest.is_none() {
             return Err(BenchmarkError::RoleDenied);
         }
         ManifestBenchmarkAdapter::materialize(self, case, destination).await
@@ -91,19 +100,39 @@ impl ManifestBenchmarkAdapter {
             cases: indexed,
             source_checkouts,
             sandbox,
+            frozen_protocol_digest: None,
         })
+    }
+
+    pub fn with_frozen_protocol_digest(mut self, digest: String) -> Result<Self, BenchmarkError> {
+        if !is_canonical_digest(&digest) {
+            return Err(BenchmarkError::InvalidCase);
+        }
+        self.frozen_protocol_digest = Some(digest);
+        Ok(self)
     }
 
     pub fn case_for_role(
         &self,
         case_id: &str,
         role: EvaluationCaseRoleV1,
+        frozen_protocol_digest: Option<&str>,
     ) -> Result<BenchmarkCaseV1, BenchmarkError> {
         let case = self.cases.get(case_id).ok_or(BenchmarkError::InvalidCase)?;
         if case.role != role {
             return Err(BenchmarkError::RoleDenied);
         }
+        if role == EvaluationCaseRoleV1::SealedFinal
+            && (self.frozen_protocol_digest.is_none()
+                || frozen_protocol_digest != self.frozen_protocol_digest.as_deref())
+        {
+            return Err(BenchmarkError::RoleDenied);
+        }
         Ok(case.clone())
+    }
+
+    pub fn case_ids(&self) -> Vec<&str> {
+        self.cases.keys().map(String::as_str).collect()
     }
 
     pub async fn materialize(
@@ -208,6 +237,15 @@ impl ManifestBenchmarkAdapter {
             score: 1.0,
         })
     }
+}
+
+fn is_canonical_digest(value: &str) -> bool {
+    value.strip_prefix("sha256:").is_some_and(|digest| {
+        digest.len() == 64
+            && digest
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    })
 }
 
 fn validate_case(case: &BenchmarkCaseV1) -> Result<(), BenchmarkError> {
