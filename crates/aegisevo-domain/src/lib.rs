@@ -4,6 +4,7 @@ mod demo;
 mod error;
 mod experiment_arm;
 mod genome;
+mod harness_search;
 mod lineage;
 mod patch;
 mod pathology;
@@ -21,6 +22,10 @@ pub use experiment_arm::{
     ExperimentArm, ExperimentAssignment, ExperimentBudget, ExperimentPlan, ExperimentStage,
 };
 pub use genome::{CandidateGenomeV1, TargetContractV1};
+pub use harness_search::{
+    AllocationDecision, EliminationDecision, HarnessGene, SearchCandidate, SearchDecision,
+    SearchObservation, apply_pathology_patch, mutation_target, successive_halving,
+};
 pub use lineage::{CandidateRecord, LineageDag, LineageEdge};
 pub use patch::{ProposalKind, StructuredPatchV1, apply_structured_patch};
 pub use pathology::{FailurePathologyV1, FailureWhereV1, FailureWhyV1, primary_pathology};
