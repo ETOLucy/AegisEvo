@@ -118,7 +118,11 @@ jobs:
       - name: Verify inactive RSA advisory path
         shell: bash
         run: |
-          if cargo tree -i rsa -e normal 2>&1 | grep -q '^rsa '; then
+          rsa_tree="$(cargo tree -i rsa -e normal 2>&1)" || {
+            echo "Unable to inspect RSA dependency path" >&2
+            exit 1
+          }
+          if grep -q '^rsa ' <<< "$rsa_tree"; then
             echo "RUSTSEC-2023-0071 exception is invalid: rsa is active" >&2
             exit 1
           fi

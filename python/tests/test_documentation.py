@@ -144,6 +144,10 @@ def test_ci_runs_portable_and_postgres_phase_1b_gates() -> None:
     assert "cargo audit --ignore RUSTSEC-2023-0071" in workflow
     assert workflow.count("--ignore RUSTSEC-") == 1
     assert "cargo tree -i rsa -e normal" in workflow
+    assert 'rsa_tree="$(cargo tree -i rsa -e normal 2>&1)" || {' in workflow
+    assert 'echo "Unable to inspect RSA dependency path" >&2' in workflow
+    assert "grep -q '^rsa ' <<< \"$rsa_tree\"" in workflow
+    assert "if cargo tree -i rsa -e normal 2>&1 | grep" not in workflow
     assert "OPENAI_API_KEY" not in workflow
     assert "GITHUB_TOKEN" not in workflow
 
