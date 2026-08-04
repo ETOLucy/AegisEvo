@@ -1,0 +1,15 @@
+[package]
+name = "aegisevo-worker"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[dependencies]
+aegisevo-control = { path = "../aegisevo-control" }
+aegisevo-storage = { path = "../aegisevo-storage" }
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+tokio.workspace = true
+time.workspace = true

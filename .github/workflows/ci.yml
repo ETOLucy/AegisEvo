@@ -8,8 +8,8 @@ permissions:
   contents: read
 
 jobs:
-  phase-1a:
-    name: Phase 1A (${{ matrix.os }})
+  portable:
+    name: Portable core (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
           cache: pip
@@ -42,7 +42,7 @@ jobs:
         run: cargo fmt --all -- --check
 
       - name: Rust Clippy
-        run: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets --all-features -- -D warnings
 
       - name: Rust tests
         run: cargo test --workspace
@@ -67,16 +67,43 @@ jobs:
           python scripts/check_docs.py --generated-contracts .generated-contracts
           python scripts/check_docs.py
 
+  postgres-integration:
+    name: PostgreSQL 17 integration
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-bookworm
+        env:
+          POSTGRES_USER: aegisevo_ci
+          POSTGRES_PASSWORD: ci-generated-placeholder
+          POSTGRES_DB: aegisevo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U aegisevo_ci -d aegisevo_ci"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql://aegisevo_ci:ci-generated-placeholder@localhost:5432/aegisevo_ci
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - name: Install Rust 1.97.1
+        run: rustup toolchain install 1.97.1 --profile minimal
+      - name: PostgreSQL storage tests
+        run: cargo test -p aegisevo-storage --features postgres-integration
+      - name: PostgreSQL API tests
+        run: cargo test -p aegisevo-api --features postgres-integration
+
   dependency-audit:
     name: Dependency audit
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
         with:
           python-version: "3.12"
 

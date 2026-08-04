@@ -2,25 +2,23 @@
 
 ## Current Scope
 
-Phase 1A is an in-memory, deterministic evolution kernel and cross-language contract layer. It
-requires no service process, database, model endpoint, network connection, container runtime, or
-GPU at runtime.
+Phase 1B adds a durable, local multi-tenant control plane around the deterministic evolution
+kernel. The durable profile requires PostgreSQL 17 and may expose an Axum listener on loopback. It
+still requires no model endpoint or GPU.
 
 ```text
 Operator
    |
    v
-aegisevo-cli
-   |--------------------------+
-   v                          v
-aegisevo-domain        aegisevo-protocol
-   |                          |
-   v                          v
-Demo evidence           JSON Schema v1
-                              |
-                              v
-                    aegisevo_evaluator
-                    strict Python mirror
+aegisevo-cli -> aegisevo-api ------+
+       |             |             |
+       v             v             v
+aegisevo-worker  aegisevo-control  aegisevo-domain
+       |             |             |
+       +-------------v-------------+
+              aegisevo-storage -> PostgreSQL
+
+aegisevo-protocol -> JSON Schema v1 -> aegisevo_evaluator
 ```
 
 ## Component Ownership
@@ -49,6 +47,14 @@ engine.
 
 Rust owns archive admission, statistical gates, and promotion transitions.
 Python does not decide archive admission or promotion.
+
+### Durable control-plane crates
+
+`aegisevo-control` owns validated identifiers, principals, roles, command metadata, lease command
+types, and the telemetry allowlist. `aegisevo-storage` owns migrations, composite tenant foreign
+keys, immutable facts, receipts, leases, promotion heads, audit records, and outbox delivery.
+`aegisevo-api` adapts strict HTTP requests into control commands. `aegisevo-worker` evaluates only
+the embedded development fixture and cannot approve or promote.
 
 ## Experiment Flow
 

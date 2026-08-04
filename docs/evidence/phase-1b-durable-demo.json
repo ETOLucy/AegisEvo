@@ -1,0 +1,10 @@
+{
+  "schema_version": "phase-1b/v1",
+  "tenant_isolation": true,
+  "idempotent_replay": true,
+  "restart_recovery": true,
+  "worker_lease_fencing": true,
+  "transactional_outbox": true,
+  "governed_promotion": true,
+  "live_model_calls": 0
+}

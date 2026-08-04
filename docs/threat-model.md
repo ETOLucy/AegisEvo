@@ -1,12 +1,11 @@
-# AegisEvo Phase 1A Threat Model
+# AegisEvo Phase 1B Threat Model
 
 ## Executive summary
 
-Phase 1A is a local, credential-free CLI and library, not an internet service. Its highest current
-risks are integrity failures in candidate/evidence/promotion decisions, accidental publication of
-private evaluation material, and build dependency compromise. Remote exploitation likelihood is
-low under the current deployment assumptions; introducing APIs, workers, target adapters, durable
-state, or untrusted executable candidates requires a new threat-model review.
+Phase 1B is a local durable control-plane proof, not an internet service. Its highest current risks
+are authorization or tenant-isolation failures, stale worker commits, integrity failures in
+candidate/evidence/promotion decisions, accidental publication of private material, and dependency
+compromise. The API and PostgreSQL bind locally; internet exposure requires a new review.
 
 ## Scope and assumptions
 
@@ -16,15 +15,15 @@ CLI-generated evidence and schemas, publication checks in `scripts/check_docs.py
 
 Assumptions:
 
-- Phase 1A runs locally or in CI for one trusted operator and has no listening network endpoint.
+- Phase 1B runs locally or in CI; the development API and database bind to loopback only.
 - The demo uses deterministic fixtures and does not receive untrusted repositories or model output.
-- No API key, GitHub token, database credential, hidden case, or sealed case is required.
+- Database credentials and local bearer tokens are process configuration and are never evidence.
 - RepoAegis remains an external immutable target descriptor; no RepoAegis working tree is mounted.
 - GitHub-hosted runners and public package registries are trusted only to the extent documented
   under supply-chain residual risk.
 
-Out of scope are Phase 1B services, authentication, multi-tenancy, database isolation, distributed
-workers, live model calls, native candidate execution, and sealed-test mounting.
+Out of scope are production identity, TLS termination, internet exposure, distributed schedulers,
+live model calls, native candidate execution, and sealed-test mounting.
 
 Open questions that change risk ranking: the Phase 1B internet exposure model, tenant isolation
 requirements, target-pack confidentiality, worker identity, and whether candidate code will be

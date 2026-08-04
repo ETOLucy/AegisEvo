@@ -21,3 +21,8 @@ trajectories/
 model_outputs/
 *.jsonl
 *.log
+
+# Local private learning notes
+docs/repository-tutorial.md
+docs/repository-tutorial.zh-CN.md
+docs/superpowers/plans/2026-08-04-repository-tutorial.md

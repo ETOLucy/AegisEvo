@@ -1,0 +1,28 @@
+[package]
+name = "aegisevo-api"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[features]
+postgres-integration = ["aegisevo-storage/postgres-integration"]
+
+[dependencies]
+aegisevo-control = { path = "../aegisevo-control" }
+aegisevo-domain = { path = "../aegisevo-domain" }
+aegisevo-storage = { path = "../aegisevo-storage" }
+axum.workspace = true
+hex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+sqlx.workspace = true
+subtle.workspace = true
+tokio.workspace = true
+time.workspace = true
+tower-http.workspace = true
+uuid.workspace = true
+
+[dev-dependencies]
+tower.workspace = true

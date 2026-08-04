@@ -37,6 +37,21 @@ fn candidate_schema_is_strict_versioned_and_deterministic() {
 }
 
 #[test]
+fn problem_schema_is_strict_and_contains_no_sensitive_fields() {
+    let output = tempfile::tempdir().expect("temporary directory should be available");
+    export_contracts(output.path()).expect("contracts should export");
+    let schema: Value = serde_json::from_slice(
+        &fs::read(output.path().join("problem.schema.json")).expect("problem schema should exist"),
+    )
+    .expect("problem schema should be JSON");
+    assert_eq!(schema["additionalProperties"], false);
+    let text = schema.to_string();
+    for forbidden in ["token", "sql", "request_body", "stack"] {
+        assert!(!text.contains(forbidden));
+    }
+}
+
+#[test]
 fn candidate_fixture_round_trips_and_matches_digest() {
     let candidate: CandidateGenomeV1 =
         serde_json::from_str(VALID_FIXTURE).expect("valid fixture should deserialize");

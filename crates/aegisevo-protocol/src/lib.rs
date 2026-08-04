@@ -47,6 +47,17 @@ pub struct EvaluationObservationV1 {
     pub worker_version: String,
 }
 
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct ProblemV1 {
+    #[serde(rename = "type")]
+    pub type_uri: String,
+    pub title: String,
+    pub status: u16,
+    pub code: String,
+    pub correlation_id: String,
+}
+
 #[derive(Debug, Error)]
 pub enum ProtocolError {
     #[error("failed to create contract directory {path}: {source}")]
@@ -80,7 +91,8 @@ pub fn export_contracts(output_dir: &Path) -> Result<(), ProtocolError> {
         output_dir,
         "evaluation-observation.schema.json",
         &schema_for!(EvaluationObservationV1),
-    )
+    )?;
+    write_schema(output_dir, "problem.schema.json", &schema_for!(ProblemV1))
 }
 
 fn write_schema<T: Serialize>(

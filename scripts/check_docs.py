@@ -16,6 +16,7 @@ REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_NAMES = (
     "candidate-genome.schema.json",
     "evaluation-observation.schema.json",
+    "problem.schema.json",
 )
 LINK_PATTERN = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
 EXTERNAL_LINK_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
@@ -28,6 +29,17 @@ FORBIDDEN_PATTERNS = {
     "private Windows user path": re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+"),
 }
 MAX_PUBLICATION_FILE_BYTES = 5_000_000
+MAX_PHASE_1B_EVIDENCE_BYTES = 16_384
+PHASE_1B_EVIDENCE_KEYS = {
+    "schema_version",
+    "tenant_isolation",
+    "idempotent_replay",
+    "restart_recovery",
+    "worker_lease_fencing",
+    "transactional_outbox",
+    "governed_promotion",
+    "live_model_calls",
+}
 FORBIDDEN_PAYLOAD_DIRECTORIES = {
     "hidden",
     "model-output",
@@ -62,6 +74,25 @@ def check_demo_metrics(readme: str, evidence: dict[str, object]) -> list[str]:
         for name, value in required.items()
         if value not in readme
     ]
+
+
+def check_phase_1b_evidence(path: Path) -> list[str]:
+    if not path.is_file():
+        return ["Phase 1B evidence is missing"]
+    if path.stat().st_size > MAX_PHASE_1B_EVIDENCE_BYTES:
+        return ["Phase 1B evidence is oversized"]
+    evidence = load_json_object(path)
+    errors: list[str] = []
+    if set(evidence) != PHASE_1B_EVIDENCE_KEYS:
+        errors.append("Phase 1B evidence keys do not match the bounded contract")
+    if evidence.get("schema_version") != "phase-1b/v1":
+        errors.append("Phase 1B evidence has an incompatible schema version")
+    for key in PHASE_1B_EVIDENCE_KEYS - {"schema_version", "live_model_calls"}:
+        if evidence.get(key) is not True:
+            errors.append(f"Phase 1B evidence did not prove {key}")
+    if evidence.get("live_model_calls") != 0:
+        errors.append("Phase 1B evidence must record zero live model calls")
+    return errors
 
 
 def check_relative_links(markdown_files: Iterable[Path], root: Path) -> list[str]:
@@ -222,12 +253,16 @@ def run(generated_contracts: Path | None = None) -> list[str]:
     readme_path = REPOSITORY_ROOT / "README.md"
     architecture_path = REPOSITORY_ROOT / "docs" / "architecture.md"
     evidence_path = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
+    phase_1b_evidence_path = (
+        REPOSITORY_ROOT / "docs" / "evidence" / "phase-1b-durable-demo.json"
+    )
     markdown_files = [readme_path, *sorted((REPOSITORY_ROOT / "docs").rglob("*.md"))]
 
     readme = readme_path.read_text(encoding="utf-8")
     architecture = architecture_path.read_text(encoding="utf-8")
     evidence = load_json_object(evidence_path)
     errors = check_demo_metrics(readme, evidence)
+    errors.extend(check_phase_1b_evidence(phase_1b_evidence_path))
     errors.extend(check_relative_links(markdown_files, REPOSITORY_ROOT))
     errors.extend(check_workspace_documentation(architecture, REPOSITORY_ROOT))
     errors.extend(check_forbidden_content(markdown_files, REPOSITORY_ROOT))

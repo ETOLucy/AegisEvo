@@ -6,14 +6,23 @@ rust-version.workspace = true
 license.workspace = true
 
 [dependencies]
+aegisevo-api = { path = "../aegisevo-api" }
+aegisevo-control = { path = "../aegisevo-control" }
 aegisevo-domain = { path = "../aegisevo-domain" }
 aegisevo-protocol = { path = "../aegisevo-protocol" }
+aegisevo-storage = { path = "../aegisevo-storage" }
+aegisevo-worker = { path = "../aegisevo-worker" }
+axum.workspace = true
 clap.workspace = true
+secrecy.workspace = true
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
+tokio.workspace = true
 
 [dev-dependencies]
 assert_cmd = "2"
+predicates = "3"
 tempfile = "3"
 
 [[bin]]

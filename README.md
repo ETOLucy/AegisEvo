@@ -9,9 +9,12 @@
 
 A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
 
-## Phase 1A
+## Phase 1B
 
-The current release is a deterministic, credential-free evolution kernel. It provides
+The current release combines the deterministic evolution kernel with a durable local control
+plane. It adds PostgreSQL persistence, a strict Axum API, tenant and role enforcement, idempotent
+commands, fenced local workers, immutable facts, a transactional outbox, and bounded telemetry.
+The kernel provides
 content-addressed candidate genomes, schema-limited mutation and crossover, an immutable lineage
 DAG, a gated semantic quality-diversity archive, paired statistical comparison, and governed
 promotion transitions.
@@ -19,12 +22,13 @@ promotion transitions.
 The committed fixture evaluates **12 candidates** across **8 cases**, populates
 **4 pathology niches**, rejects one high-scoring unsafe candidate, and records a statistically gated
 challenger-to-canary-to-active-to-rollback lifecycle. These are deterministic fixture results.
-Phase 1A does not measure model-quality improvement, call a live model, evolve evaluator
-populations, or modify model weights.
+Phase 1B does not measure model-quality improvement, call a live model, evolve evaluator
+populations, modify model weights, or claim production readiness.
 
 ## Run The Demo
 
-Prerequisites are Rust 1.97.1 and Cargo. No API key, external model, database, network, or GPU is required.
+The original fixture needs Rust 1.97.1 and Cargo. The durable flow additionally needs PostgreSQL
+17; see [the local operations guide](docs/operations/phase-1b-local.md).
 
 ```powershell
 cargo run -p aegisevo-cli -- demo --seed 17 --output demo.json
@@ -45,6 +49,10 @@ Phase 1A separates the Rust decision kernel from the Python evaluator contract:
   statistics, promotion, and the deterministic experiment.
 - `aegisevo-protocol` exports strict JSON Schemas for cross-language contracts.
 - `aegisevo-cli` exposes the credential-free demo and contract export commands.
+- `aegisevo-control` owns identities, commands, authorization, and telemetry policy.
+- `aegisevo-storage` owns PostgreSQL migrations and tenant-scoped durable transactions.
+- `aegisevo-api` owns HTTP authentication, limits, typed problems, and route adaptation.
+- `aegisevo-worker` owns deterministic fixture evaluation under fenced leases.
 - `aegisevo_evaluator` validates the same wire contract with strict Pydantic models.
 
 See [the architecture guide](docs/architecture.md) for ownership boundaries, data flow, and
@@ -80,20 +88,18 @@ python -m pytest python/tests -q
 python scripts/check_docs.py
 ```
 
-CI runs the same credential-free gates on Ubuntu and Windows. The repository does not contain
-hidden or sealed test payloads.
+CI runs portable gates on Ubuntu and Windows and PostgreSQL integration gates on Ubuntu. The
+repository does not contain hidden or sealed test payloads.
 
 ## Roadmap
 
-- **Phase 1B:** PostgreSQL persistence, an Axum control plane, transactional provenance,
-  idempotent commands, fenced local workers, an outbox, and OpenTelemetry.
 - **Phase 1C:** Temporal and Ray adapters, sealed-test mounting, durable experiment reports,
   operations views, and deployment hardening.
 - **Phase 2:** skill, context, coordination-protocol, and fixed-epoch evaluator-challenger
   evolution.
 - **Phase 3:** optional Agentic RL, model-weight adapters, GPU scheduling, and transfer studies.
 
-These roadmap items are not implemented in Phase 1A.
+These roadmap items are not implemented in Phase 1B.
 
 ## Research Status
 
@@ -109,7 +115,7 @@ and approval gates, and the demo runs without credentials or target-repository w
 an external pinned target descriptor; its source, private documentation, and brand assets are not
 copied into this repository.
 
-See the [Phase 1A threat model](docs/threat-model.md) and
-[release report](docs/phase-1a-release-report.md) for residual risks and gate evidence.
+See the [threat model](docs/threat-model.md), [Phase 1A report](docs/phase-1a-release-report.md), and
+[Phase 1B report](docs/release/phase-1b-report.md) for residual risks and gate evidence.
 
 Licensed under the [Apache License 2.0](LICENSE).

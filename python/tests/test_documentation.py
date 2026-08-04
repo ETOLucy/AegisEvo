@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.check_docs import (
     check_demo_metrics,
     check_generated_contracts,
+    check_phase_1b_evidence,
     check_relative_links,
 )
 
@@ -47,7 +48,10 @@ def test_readme_identity_metrics_and_limitations_match_evidence() -> None:
     assert f"{evidence['niche_count']} pathology niches" in readme
     assert "live-model improvement" not in readme.lower()
     assert "does not measure model-quality improvement" in readme
-    assert "No API key, external model, database, network, or GPU is required" in readme
+    assert "The original fixture needs Rust 1.97.1 and Cargo" in readme
+    assert "durable flow additionally needs PostgreSQL" in readme
+    assert "does not measure model-quality improvement" in readme
+    assert "does not" in readme and "claim production readiness" in readme
 
 
 def test_architecture_matches_implemented_workspace_and_ownership_boundary() -> None:
@@ -59,14 +63,15 @@ def test_architecture_matches_implemented_workspace_and_ownership_boundary() -> 
 
     for member in workspace_members:
         assert f"`{member}`" in architecture
-    assert "`aegisevo-storage`" not in architecture
-    assert "`aegisevo-api`" not in architecture
+    assert "`aegisevo-storage` owns migrations" in architecture
+    assert "`aegisevo-api` adapts strict HTTP requests" in architecture
+    assert "`aegisevo-worker` evaluates only" in architecture
     assert (
         "Rust owns archive admission, statistical gates, and promotion transitions." in architecture
     )
     assert "Python does not decide archive admission or promotion." in architecture
-    assert "Phase 1B" in architecture
-    assert "not implemented" in architecture
+    assert "Phase 1B adds a durable" in architecture
+    assert "PostgreSQL 17" in architecture
 
 
 def test_relative_markdown_links_resolve() -> None:
@@ -98,12 +103,12 @@ def test_documentation_checker_accepts_the_current_repository() -> None:
     assert result.returncode == 0, result.stdout + result.stderr
 
 
-def test_ci_runs_every_credential_free_phase_1a_gate() -> None:
+def test_ci_runs_portable_and_postgres_phase_1b_gates() -> None:
     workflow = CI_WORKFLOW.read_text(encoding="utf-8")
 
     for command in [
         "cargo fmt --all -- --check",
-        "cargo clippy --workspace --all-targets -- -D warnings",
+        "cargo clippy --workspace --all-targets --all-features -- -D warnings",
         "cargo test --workspace",
         "python -m ruff check python scripts",
         "python -m mypy python/aegisevo_evaluator scripts/check_docs.py",
@@ -111,6 +116,9 @@ def test_ci_runs_every_credential_free_phase_1a_gate() -> None:
         "python scripts/check_docs.py",
     ]:
         assert command in workflow
+    assert "postgres:17-bookworm" in workflow
+    assert "cargo test -p aegisevo-storage --features postgres-integration" in workflow
+    assert "cargo test -p aegisevo-api --features postgres-integration" in workflow
     assert "OPENAI_API_KEY" not in workflow
     assert "GITHUB_TOKEN" not in workflow
 
@@ -127,6 +135,18 @@ def test_checker_rejects_stale_demo_metrics() -> None:
         "README is missing generated case_count: 8 cases",
         "README is missing generated niche_count: 4 pathology niches",
     ]
+
+
+def test_checker_rejects_unproven_phase_1b_evidence(tmp_path: Path) -> None:
+    evidence = tmp_path / "phase-1b.json"
+    evidence.write_text(
+        json.dumps({"schema_version": "phase-1b/v1", "tenant_isolation": False}),
+        encoding="utf-8",
+    )
+
+    errors = check_phase_1b_evidence(evidence)
+    assert "Phase 1B evidence keys do not match the bounded contract" in errors
+    assert "Phase 1B evidence did not prove tenant_isolation" in errors
 
 
 def test_checker_rejects_a_broken_relative_link(tmp_path: Path) -> None:
@@ -149,6 +169,8 @@ def test_checker_rejects_generated_contract_drift(tmp_path: Path) -> None:
     )
     (committed / "evaluation-observation.schema.json").write_text("{}\n", encoding="utf-8")
     (generated / "evaluation-observation.schema.json").write_text("{}\n", encoding="utf-8")
+    (committed / "problem.schema.json").write_text("{}\n", encoding="utf-8")
+    (generated / "problem.schema.json").write_text("{}\n", encoding="utf-8")
 
     assert check_generated_contracts(committed, generated) == [
         "generated contract differs: candidate-genome.schema.json"

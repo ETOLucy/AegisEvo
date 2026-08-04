@@ -99,7 +99,8 @@ fn contracts_export_writes_only_the_versioned_schemas() {
         names,
         [
             "candidate-genome.schema.json",
-            "evaluation-observation.schema.json"
+            "evaluation-observation.schema.json",
+            "problem.schema.json"
         ]
     );
 
