@@ -192,3 +192,79 @@ fn report_writes_deterministic_json_and_refuses_overwrite_without_force() {
         .assert()
         .success();
 }
+
+#[test]
+fn evaluation_run_exposes_strict_stages_and_equal_budget_inputs() {
+    command()
+        .args(["evaluation", "run", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("--baseline-genome"))
+        .stdout(predicates::str::contains("--random-genome"))
+        .stdout(predicates::str::contains("--evolution-genome"))
+        .stdout(predicates::str::contains("--max-total-tokens"));
+}
+
+#[test]
+fn evaluation_freeze_exposes_local_no_overwrite_export() {
+    command()
+        .args(["evaluation", "freeze", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("--input"))
+        .stdout(predicates::str::contains("--output"))
+        .stdout(predicates::str::contains("--force"));
+}
+
+#[test]
+fn evaluation_run_rejects_a_development_manifest_below_the_claim_floor() {
+    let root = tempfile::tempdir().unwrap();
+    let manifest =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/evaluation/benchmark-case.json");
+    let executable = std::env::current_exe().unwrap();
+    command()
+        .env_clear()
+        .args(["evaluation", "run", "--stage", "development", "--manifest"])
+        .arg(manifest)
+        .args([
+            "--baseline-genome",
+            "missing.json",
+            "--random-genome",
+            "missing.json",
+            "--evolution-genome",
+            "missing.json",
+        ])
+        .arg("--sandbox-root")
+        .arg(root.path())
+        .arg("--source-cache")
+        .arg(root.path())
+        .arg("--task-root")
+        .arg(root.path())
+        .arg("--git")
+        .arg(&executable)
+        .arg("--cargo")
+        .arg(&executable)
+        .arg("--rg")
+        .arg(&executable)
+        .args([
+            "--seeds",
+            "7",
+            "--bootstrap-seed",
+            "17",
+            "--protocol-digest",
+        ])
+        .arg(format!("sha256:{}", "a".repeat(64)))
+        .args([
+            "--max-model-calls",
+            "1",
+            "--max-total-tokens",
+            "10",
+            "--max-output-tokens",
+            "5",
+            "--output",
+            "unused.json",
+        ])
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("manifest case count is invalid"));
+}

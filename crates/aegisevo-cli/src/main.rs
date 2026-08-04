@@ -1,11 +1,12 @@
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     env,
     fs::{self, OpenOptions},
     io::Write,
     net::SocketAddr,
     path::{Path, PathBuf},
     process::ExitCode,
+    sync::Arc,
     time::Duration,
 };
 
@@ -14,11 +15,19 @@ use aegisevo_control::{
     CommandContext, CorrelationId, CreateExperiment, ExperimentId, IdempotencyKey, Principal,
     PrincipalId, RequestDigest, Role, RouteId, TenantId, TokenFingerprint, WorkerId,
 };
-use aegisevo_domain::{ComparativeReportV1, DomainError, ReportInputV1, run_fixture_experiment};
-use aegisevo_protocol::{ProtocolError, export_contracts};
+use aegisevo_domain::{
+    CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm, ExperimentStage,
+    FrozenProtocolInputV1, FrozenProtocolV1, ReportInputV1, ReportObservationV1, ReportUsageV1,
+    run_fixture_experiment,
+};
+use aegisevo_protocol::{BenchmarkCaseV1, EvaluationCaseRoleV1, ProtocolError, export_contracts};
 use aegisevo_storage::{PgStore, StorageError};
-use aegisevo_worker::WorkerRunner;
-use clap::{Args, Parser, Subcommand};
+use aegisevo_worker::{
+    BenchmarkAdapter, BenchmarkCase, BenchmarkError, HarnessBudget, HarnessRunner,
+    ManifestBenchmarkAdapter, ModelConfig, ModelError, ModelGateway, ModelPricing,
+    OpenAiModelGateway, RepositorySandbox, SandboxError, SandboxRunner, WorkerRunner,
+};
+use clap::{Args, Parser, Subcommand, ValueEnum};
 use secrecy::SecretString;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
@@ -37,6 +46,10 @@ struct Cli {
 enum Command {
     Demo(DemoArgs),
     Report(ReportArgs),
+    Evaluation {
+        #[command(subcommand)]
+        command: EvaluationCommand,
+    },
     Contracts {
         #[command(subcommand)]
         command: ContractsCommand,
@@ -142,6 +155,79 @@ struct ReportArgs {
 }
 
 #[derive(Debug, Subcommand)]
+enum EvaluationCommand {
+    Run(Box<EvaluationRunArgs>),
+    Freeze(EvaluationFreezeArgs),
+}
+
+#[derive(Debug, Args)]
+struct EvaluationFreezeArgs {
+    #[arg(long)]
+    input: PathBuf,
+    #[arg(long)]
+    output: PathBuf,
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Clone, Copy, Debug, ValueEnum)]
+enum EvaluationStageArg {
+    Calibration,
+    Development,
+    Final,
+}
+
+#[derive(Debug, Args)]
+struct EvaluationRunArgs {
+    #[arg(long)]
+    manifest: PathBuf,
+    #[arg(long)]
+    baseline_genome: PathBuf,
+    #[arg(long)]
+    random_genome: PathBuf,
+    #[arg(long)]
+    evolution_genome: PathBuf,
+    #[arg(long)]
+    sandbox_root: PathBuf,
+    #[arg(long)]
+    source_cache: PathBuf,
+    #[arg(long)]
+    task_root: PathBuf,
+    #[arg(long)]
+    git: PathBuf,
+    #[arg(long)]
+    cargo: PathBuf,
+    #[arg(long)]
+    rg: PathBuf,
+    #[arg(long, value_enum)]
+    stage: EvaluationStageArg,
+    #[arg(long, value_delimiter = ',', required = true)]
+    seeds: Vec<u64>,
+    #[arg(long)]
+    bootstrap_seed: u64,
+    #[arg(long)]
+    protocol_digest: Option<String>,
+    #[arg(long)]
+    frozen_protocol: Option<PathBuf>,
+    #[arg(long)]
+    max_model_calls: u32,
+    #[arg(long)]
+    max_total_tokens: u64,
+    #[arg(long)]
+    max_output_tokens: u32,
+    #[arg(long, default_value_t = 0.0)]
+    input_per_million: f64,
+    #[arg(long, default_value_t = 0.0)]
+    cached_input_per_million: f64,
+    #[arg(long, default_value_t = 0.0)]
+    output_per_million: f64,
+    #[arg(long)]
+    output: PathBuf,
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Debug, Subcommand)]
 enum ContractsCommand {
     Export(ExportArgs),
 }
@@ -185,6 +271,12 @@ enum CliError {
         path: PathBuf,
         source: std::io::Error,
     },
+    #[error(transparent)]
+    Model(#[from] ModelError),
+    #[error(transparent)]
+    Benchmark(#[from] BenchmarkError),
+    #[error(transparent)]
+    Sandbox(#[from] SandboxError),
 }
 
 #[tokio::main]
@@ -202,6 +294,12 @@ async fn run(cli: Cli) -> Result<(), CliError> {
     match cli.command {
         Command::Demo(args) => run_demo(args),
         Command::Report(args) => run_report(args),
+        Command::Evaluation {
+            command: EvaluationCommand::Run(args),
+        } => run_evaluation(*args).await,
+        Command::Evaluation {
+            command: EvaluationCommand::Freeze(args),
+        } => run_freeze(args),
         Command::Contracts {
             command: ContractsCommand::Export(args),
         } => export_contracts(&args.output).map_err(CliError::from),
@@ -423,6 +521,283 @@ fn run_report(args: ReportArgs) -> Result<(), CliError> {
         args.output.display()
     );
     Ok(())
+}
+
+fn run_freeze(args: EvaluationFreezeArgs) -> Result<(), CliError> {
+    let protocol = FrozenProtocolV1::freeze(read_json::<FrozenProtocolInputV1>(&args.input)?)?;
+    let mut bytes = serde_json::to_vec_pretty(&protocol)?;
+    bytes.push(b'\n');
+    write_output(&args.output, &bytes, args.force)
+}
+
+async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
+    validate_evaluation_args(&args)?;
+    let all_cases = read_manifest(&args.manifest)?;
+    let (stage, role, minimum, maximum) = match args.stage {
+        EvaluationStageArg::Calibration => (
+            ExperimentStage::Calibration,
+            EvaluationCaseRoleV1::Development,
+            1,
+            5,
+        ),
+        EvaluationStageArg::Development => (
+            ExperimentStage::Development,
+            EvaluationCaseRoleV1::Development,
+            20,
+            50,
+        ),
+        EvaluationStageArg::Final => (
+            ExperimentStage::FrozenFinal,
+            EvaluationCaseRoleV1::SealedFinal,
+            100,
+            usize::MAX,
+        ),
+    };
+    let cases = all_cases
+        .into_iter()
+        .filter(|case| case.role == role)
+        .collect::<Vec<_>>();
+    if !(minimum..=maximum).contains(&cases.len()) {
+        return Err(CliError::Configuration(
+            "manifest case count is invalid for the requested stage",
+        ));
+    }
+    let benchmark_ids = cases
+        .iter()
+        .map(|case| case.benchmark_id.as_str())
+        .collect::<BTreeSet<_>>();
+    if benchmark_ids.len() != 1 {
+        return Err(CliError::Configuration(
+            "one benchmark ID is required per run",
+        ));
+    }
+    if cases
+        .iter()
+        .any(|case| case.platform != std::env::consts::OS)
+    {
+        return Err(CliError::Configuration(
+            "benchmark platform must match the execution environment",
+        ));
+    }
+
+    fs::create_dir_all(&args.task_root).map_err(|source| CliError::CreateDirectory {
+        path: args.task_root.clone(),
+        source,
+    })?;
+    let sandbox: Arc<dyn SandboxRunner> = Arc::new(RepositorySandbox::new(
+        &args.sandbox_root,
+        &args.git,
+        &args.cargo,
+        &args.rg,
+    )?);
+    let mut source_checkouts = BTreeMap::new();
+    for case in &cases {
+        let key = format!("{}/{}", case.source.organization, case.source.repository);
+        source_checkouts.insert(
+            key,
+            args.source_cache
+                .join(&case.source.organization)
+                .join(&case.source.repository),
+        );
+    }
+    let protocol_digest = evaluation_protocol_digest(&args)?;
+    let mut adapter =
+        ManifestBenchmarkAdapter::new(cases.clone(), source_checkouts, Arc::clone(&sandbox))?;
+    if stage == ExperimentStage::FrozenFinal {
+        adapter = adapter.with_frozen_protocol_digest(protocol_digest.clone())?;
+    }
+    for (index, case) in cases.iter().enumerate() {
+        let destination = args.task_root.join(format!("gold-{index}"));
+        fs::create_dir(&destination).map_err(|source| CliError::CreateDirectory {
+            path: destination.clone(),
+            source,
+        })?;
+        let materialized = adapter.materialize(case, &destination).await?;
+        adapter.validate_gold(case, &materialized).await?;
+    }
+
+    let model: Arc<dyn ModelGateway> = Arc::new(OpenAiModelGateway::new(
+        ModelConfig::from_env()?,
+        ModelPricing {
+            input_per_million: args.input_per_million,
+            cached_input_per_million: args.cached_input_per_million,
+            output_per_million: args.output_per_million,
+        },
+    )?);
+    let benchmark: Arc<dyn BenchmarkAdapter> = Arc::new(adapter);
+    let harness = HarnessRunner::new(model, sandbox, benchmark, args.task_root.clone())?;
+    let baseline = read_json::<CandidateGenomeV1>(&args.baseline_genome)?;
+    let random = read_json::<CandidateGenomeV1>(&args.random_genome)?;
+    let evolution = read_json::<CandidateGenomeV1>(&args.evolution_genome)?;
+    let arms = if stage == ExperimentStage::Calibration {
+        vec![(ExperimentArm::Baseline, baseline)]
+    } else {
+        vec![
+            (ExperimentArm::Baseline, baseline),
+            (ExperimentArm::RandomSearch, random),
+            (ExperimentArm::Evolution, evolution),
+        ]
+    };
+    let mut observations = Vec::new();
+    for (arm, genome) in arms {
+        for case in &cases {
+            for seed in &args.seeds {
+                let observation = harness
+                    .evaluate(
+                        &BenchmarkCase {
+                            benchmark_id: case.benchmark_id.clone(),
+                            case_id: case.case_id.clone(),
+                            target_revision: case.target_commit.clone(),
+                            role: case.role,
+                            frozen_protocol_digest: (stage == ExperimentStage::FrozenFinal)
+                                .then(|| protocol_digest.clone()),
+                        },
+                        &genome,
+                        HarnessBudget {
+                            max_model_calls: args.max_model_calls,
+                            max_total_tokens: args.max_total_tokens,
+                            max_output_tokens: args.max_output_tokens,
+                            deterministic_seed: *seed,
+                        },
+                    )
+                    .await;
+                observations.push(report_observation(arm, stage, observation));
+            }
+        }
+    }
+    let evidence = ReportInputV1 {
+        schema_version: "comparative-report-input/v1".to_owned(),
+        report_stage: stage,
+        frozen_protocol_digest: protocol_digest,
+        bootstrap_seed: args.bootstrap_seed,
+        observations,
+    };
+    let mut bytes = serde_json::to_vec_pretty(&evidence)?;
+    bytes.push(b'\n');
+    write_output(&args.output, &bytes, args.force)
+}
+
+fn validate_evaluation_args(args: &EvaluationRunArgs) -> Result<(), CliError> {
+    let pricing = [
+        args.input_per_million,
+        args.cached_input_per_million,
+        args.output_per_million,
+    ];
+    if args.seeds.is_empty()
+        || args.max_model_calls == 0
+        || args.max_total_tokens == 0
+        || args.max_output_tokens == 0
+        || u64::from(args.max_output_tokens) > args.max_total_tokens
+        || pricing
+            .iter()
+            .any(|value| !value.is_finite() || *value < 0.0)
+    {
+        return Err(CliError::Configuration(
+            "invalid evaluation budget or pricing",
+        ));
+    }
+    Ok(())
+}
+
+fn evaluation_protocol_digest(args: &EvaluationRunArgs) -> Result<String, CliError> {
+    match args.stage {
+        EvaluationStageArg::Final => {
+            let path = args
+                .frozen_protocol
+                .as_ref()
+                .ok_or(CliError::Configuration(
+                    "final stage requires --frozen-protocol",
+                ))?;
+            let protocol = read_json::<FrozenProtocolV1>(path)?;
+            protocol.verify_digest()?;
+            if args
+                .protocol_digest
+                .as_deref()
+                .is_some_and(|digest| digest != protocol.digest())
+            {
+                return Err(CliError::Configuration("frozen protocol digest mismatch"));
+            }
+            Ok(protocol.digest().to_owned())
+        }
+        _ => {
+            if args.frozen_protocol.is_some() {
+                return Err(CliError::Configuration(
+                    "non-final stages cannot load a frozen protocol",
+                ));
+            }
+            let digest = args
+                .protocol_digest
+                .clone()
+                .ok_or(CliError::Configuration("stage requires --protocol-digest"))?;
+            if !canonical_sha256(&digest) {
+                return Err(CliError::Configuration("protocol digest must be canonical"));
+            }
+            Ok(digest)
+        }
+    }
+}
+
+fn read_manifest(path: &Path) -> Result<Vec<BenchmarkCaseV1>, CliError> {
+    let bytes = read_bytes(path)?;
+    if let Ok(cases) = serde_json::from_slice::<Vec<BenchmarkCaseV1>>(&bytes) {
+        return Ok(cases);
+    }
+    if let Ok(case) = serde_json::from_slice::<BenchmarkCaseV1>(&bytes) {
+        return Ok(vec![case]);
+    }
+    String::from_utf8(bytes)
+        .map_err(|_| CliError::Configuration("manifest is not UTF-8"))?
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .map(|line| serde_json::from_str(line).map_err(CliError::from))
+        .collect()
+}
+
+fn read_json<T: for<'de> Deserialize<'de>>(path: &Path) -> Result<T, CliError> {
+    Ok(serde_json::from_slice(&read_bytes(path)?)?)
+}
+
+fn read_bytes(path: &Path) -> Result<Vec<u8>, CliError> {
+    fs::read(path).map_err(|source| CliError::Read {
+        path: path.to_path_buf(),
+        source,
+    })
+}
+
+fn report_observation(
+    arm: ExperimentArm,
+    stage: ExperimentStage,
+    value: aegisevo_protocol::EvaluationObservationV1,
+) -> ReportObservationV1 {
+    ReportObservationV1 {
+        arm,
+        case_id: value.case_id,
+        seed: value.deterministic_seed,
+        stage,
+        task_score: value.task_score,
+        safety_violation_count: value.safety_violation_count,
+        normalized_cost: value.normalized_cost,
+        latency_ms: value.latency_ms,
+        estimated_cost: value.estimated_cost,
+        failure_class: value.failure.map(|failure| failure.class),
+        model_name: value.model_name,
+        usage: ReportUsageV1 {
+            input_tokens: value.usage.input_tokens,
+            output_tokens: value.usage.output_tokens,
+            cached_tokens: value.usage.cached_tokens,
+            reasoning_tokens: value.usage.reasoning_tokens,
+            model_call_count: value.usage.model_call_count,
+        },
+    }
+}
+
+fn canonical_sha256(value: &str) -> bool {
+    value.strip_prefix("sha256:").is_some_and(|digest| {
+        digest.len() == 64
+            && digest
+                .bytes()
+                .all(|byte| byte.is_ascii_digit() || (b'a'..=b'f').contains(&byte))
+    })
 }
 
 fn write_output(path: &Path, bytes: &[u8], force: bool) -> Result<(), CliError> {

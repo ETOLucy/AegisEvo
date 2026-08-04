@@ -8,6 +8,7 @@ mod model;
 mod openai_gateway;
 mod process_sandbox;
 mod redaction;
+mod repository_sandbox;
 mod runner;
 mod sandbox;
 
@@ -23,5 +24,6 @@ pub use model::{ModelError, ModelGateway, ModelRequest, ModelResponse};
 pub use openai_gateway::{ModelPricing, OpenAiModelGateway};
 pub use process_sandbox::ProcessSandbox;
 pub use redaction::sanitize_provider_error;
+pub use repository_sandbox::RepositorySandbox;
 pub use runner::{EvaluationEngine, WorkerOutcome, WorkerRunner};
 pub use sandbox::{SandboxCommand, SandboxError, SandboxOutput, SandboxRunner, SandboxTool};
