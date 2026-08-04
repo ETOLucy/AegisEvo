@@ -7,6 +7,7 @@ license.workspace = true
 
 [dependencies]
 aegisevo-control = { path = "../aegisevo-control" }
+aegisevo-domain = { path = "../aegisevo-domain" }
 aegisevo-protocol = { path = "../aegisevo-protocol" }
 aegisevo-storage = { path = "../aegisevo-storage" }
 async-trait.workspace = true

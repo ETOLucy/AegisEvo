@@ -1,6 +1,7 @@
 mod benchmark;
 mod config;
 mod evaluator;
+mod harness;
 mod manifest_benchmark;
 mod model;
 mod openai_gateway;
@@ -14,6 +15,7 @@ pub use benchmark::{
 };
 pub use config::ModelConfig;
 pub use evaluator::{DeterministicEvaluator, WorkerCapability};
+pub use harness::{HarnessAction, HarnessBudget, HarnessRunner};
 pub use manifest_benchmark::ManifestBenchmarkAdapter;
 pub use model::{ModelError, ModelGateway, ModelRequest, ModelResponse};
 pub use openai_gateway::{ModelPricing, OpenAiModelGateway};

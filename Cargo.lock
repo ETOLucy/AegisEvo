@@ -111,6 +111,7 @@ name = "aegisevo-worker"
 version = "0.1.0"
 dependencies = [
  "aegisevo-control",
+ "aegisevo-domain",
  "aegisevo-protocol",
  "aegisevo-storage",
  "async-trait",
