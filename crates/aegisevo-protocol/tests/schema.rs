@@ -52,6 +52,35 @@ fn problem_schema_is_strict_and_contains_no_sensitive_fields() {
 }
 
 #[test]
+fn evaluation_observation_schema_requires_usage_without_connection_metadata() {
+    let output = tempfile::tempdir().expect("temporary directory should be available");
+    export_contracts(output.path()).expect("contracts should export");
+    let schema: Value = serde_json::from_slice(
+        &fs::read(output.path().join("evaluation-observation.schema.json"))
+            .expect("observation schema should exist"),
+    )
+    .expect("observation schema should be JSON");
+
+    let required = schema["required"]
+        .as_array()
+        .expect("required should be an array");
+    for name in ["model_name", "usage", "estimated_cost", "failure"] {
+        assert!(required.iter().any(|value| value == name));
+    }
+    assert!(
+        schema["properties"]["failure"]["anyOf"]
+            .as_array()
+            .expect("failure should be nullable")
+            .iter()
+            .any(|value| value["type"] == "null")
+    );
+    let encoded = serde_json::to_string(&schema).expect("schema should serialize");
+    for forbidden in ["base_url", "request_url", "proxy_url", "authorization"] {
+        assert!(!encoded.contains(forbidden));
+    }
+}
+
+#[test]
 fn candidate_fixture_round_trips_and_matches_digest() {
     let candidate: CandidateGenomeV1 =
         serde_json::from_str(VALID_FIXTURE).expect("valid fixture should deserialize");

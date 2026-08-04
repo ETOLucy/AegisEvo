@@ -29,6 +29,10 @@
         "type": "string"
       }
     },
+    "estimated_cost": {
+      "type": "number",
+      "format": "double"
+    },
     "evaluator_digest": {
       "type": "string"
     },
@@ -38,20 +42,23 @@
     "experiment_id": {
       "type": "string"
     },
-    "input_tokens": {
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
+    "failure": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvaluationFailureV1"
+        },
+        {
+          "type": "null"
+        }
+      ]
     },
     "latency_ms": {
       "type": "integer",
       "format": "uint64",
       "minimum": 0
     },
-    "model_call_count": {
-      "type": "integer",
-      "format": "uint32",
-      "minimum": 0
+    "model_name": {
+      "type": "string"
     },
     "normalized_cost": {
       "type": "number",
@@ -59,11 +66,6 @@
     },
     "normalized_trajectory_digest": {
       "type": "string"
-    },
-    "output_tokens": {
-      "type": "integer",
-      "format": "uint64",
-      "minimum": 0
     },
     "pathologies": {
       "type": "array",
@@ -97,6 +99,9 @@
       "type": "number",
       "format": "double"
     },
+    "usage": {
+      "$ref": "#/$defs/ModelUsageV1"
+    },
     "verifier_results": {
       "type": "object",
       "additionalProperties": {
@@ -127,9 +132,10 @@
     "capability_coverage",
     "normalized_cost",
     "latency_ms",
-    "model_call_count",
-    "input_tokens",
-    "output_tokens",
+    "model_name",
+    "usage",
+    "estimated_cost",
+    "failure",
     "environment_fingerprint",
     "started_at_workflow_ms",
     "completed_at_workflow_ms",
@@ -142,6 +148,22 @@
         "development",
         "hidden_validation",
         "sealed_final"
+      ]
+    },
+    "EvaluationFailureV1": {
+      "type": "object",
+      "properties": {
+        "class": {
+          "type": "string"
+        },
+        "retryable": {
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "class",
+        "retryable"
       ]
     },
     "FailurePathologyV1": {
@@ -192,6 +214,44 @@
         "evaluator_disagreement",
         "context_loss",
         "knowledge_gap"
+      ]
+    },
+    "ModelUsageV1": {
+      "type": "object",
+      "properties": {
+        "cached_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "input_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "model_call_count": {
+          "type": "integer",
+          "format": "uint32",
+          "minimum": 0
+        },
+        "output_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        },
+        "reasoning_tokens": {
+          "type": "integer",
+          "format": "uint64",
+          "minimum": 0
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "input_tokens",
+        "output_tokens",
+        "cached_tokens",
+        "reasoning_tokens",
+        "model_call_count"
       ]
     }
   }

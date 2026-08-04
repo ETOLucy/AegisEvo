@@ -19,6 +19,23 @@ pub enum EvaluationCaseRoleV1 {
 
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
+pub struct ModelUsageV1 {
+    pub input_tokens: u64,
+    pub output_tokens: u64,
+    pub cached_tokens: u64,
+    pub reasoning_tokens: u64,
+    pub model_call_count: u32,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
+pub struct EvaluationFailureV1 {
+    pub class: String,
+    pub retryable: bool,
+}
+
+#[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct EvaluationObservationV1 {
     pub schema_version: String,
     pub experiment_id: String,
@@ -38,13 +55,21 @@ pub struct EvaluationObservationV1 {
     pub capability_coverage: f64,
     pub normalized_cost: f64,
     pub latency_ms: u64,
-    pub model_call_count: u32,
-    pub input_tokens: u64,
-    pub output_tokens: u64,
+    pub model_name: String,
+    pub usage: ModelUsageV1,
+    pub estimated_cost: f64,
+    #[schemars(required, schema_with = "nullable_evaluation_failure_schema")]
+    pub failure: Option<EvaluationFailureV1>,
     pub environment_fingerprint: BTreeMap<String, String>,
     pub started_at_workflow_ms: u64,
     pub completed_at_workflow_ms: u64,
     pub worker_version: String,
+}
+
+fn nullable_evaluation_failure_schema(
+    generator: &mut schemars::SchemaGenerator,
+) -> schemars::Schema {
+    generator.subschema_for::<Option<EvaluationFailureV1>>()
 }
 
 #[derive(Clone, Debug, Deserialize, JsonSchema, PartialEq, Serialize)]
