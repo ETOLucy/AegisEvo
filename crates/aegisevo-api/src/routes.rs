@@ -5,6 +5,7 @@ use aegisevo_control::{
     TransitionPromotion, WorkerId,
 };
 use aegisevo_domain::{candidate_id, canonical_json};
+use aegisevo_protocol::EvaluationObservationV1;
 use axum::{
     Extension, Json, Router,
     extract::{DefaultBodyLimit, Path, State},
@@ -322,7 +323,7 @@ struct CompleteRequest {
     worker_id: String,
     fencing_token: u64,
     expected_version: u64,
-    metrics: Value,
+    observation: EvaluationObservationV1,
 }
 async fn complete_job(
     State(state): State<ApiState>,
@@ -337,8 +338,9 @@ async fn complete_job(
     let lease = LeasedJob {
         tenant_id: principal.tenant_id,
         job_id: JobId::parse(job).map_err(|e| problem(e, &correlation))?,
-        experiment_id: ExperimentId::parse("exp_00000000000000000000000000000000").unwrap(),
-        candidate_id: String::new(),
+        experiment_id: ExperimentId::parse(&body.observation.experiment_id)
+            .map_err(|e| problem(e, &correlation))?,
+        candidate_id: body.observation.candidate_id.clone(),
         worker_id: WorkerId::parse(body.worker_id).map_err(|e| problem(e, &correlation))?,
         fencing_token: LeaseToken(body.fencing_token),
         version: body.expected_version,
@@ -346,7 +348,7 @@ async fn complete_job(
     };
     let observation = state
         .store
-        .complete_job(&lease, body.metrics)
+        .complete_job(&lease, &body.observation)
         .await
         .map_err(|e| problem(e, &correlation))?;
     Ok(Json(json!({"observation_id":observation})))

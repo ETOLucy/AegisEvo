@@ -3,14 +3,16 @@ use std::{
     sync::{Arc, Mutex},
 };
 
-use aegisevo_domain::{CandidateGenomeV1, FailureWhyV1};
+use aegisevo_control::{ExperimentId, JobId, LeaseToken, LeasedJob, TenantId, WorkerId};
+use aegisevo_domain::{CandidateGenomeV1, FailureWhyV1, candidate_id};
 use aegisevo_protocol::{EvaluationCaseRoleV1, ModelUsageV1};
 use aegisevo_worker::{
-    BenchmarkAdapter, BenchmarkCase, BenchmarkError, HarnessBudget, HarnessRunner,
-    MaterializedCase, ModelError, ModelGateway, ModelRequest, ModelResponse, SandboxCommand,
-    SandboxError, SandboxOutput, SandboxRunner, SandboxTool, VerifierOutcome,
+    BenchmarkAdapter, BenchmarkCase, BenchmarkError, EvaluationEngine, HarnessBudget,
+    HarnessRunner, MaterializedCase, ModelError, ModelGateway, ModelRequest, ModelResponse,
+    SandboxCommand, SandboxError, SandboxOutput, SandboxRunner, SandboxTool, VerifierOutcome,
 };
 use async_trait::async_trait;
+use time::OffsetDateTime;
 
 struct ScriptedModel {
     actions: Mutex<Vec<String>>,
@@ -721,4 +723,49 @@ async fn provider_budget_exhaustion_uses_the_normalized_budget_pathology() {
         "budget_exceeded"
     );
     assert_eq!(observation.pathologies[0].why, FailureWhyV1::PolicyDenial);
+}
+
+#[tokio::test]
+async fn assigned_harness_implements_the_worker_evaluation_engine() {
+    let root = tempfile::tempdir().unwrap();
+    let genome = genome(1);
+    let candidate = candidate_id(&genome).unwrap();
+    let (runner, _, _) = runner(
+        root.path().to_path_buf(),
+        vec![r#"{"action":"finish"}"#],
+        1.0,
+    );
+    let experiment = ExperimentId::parse("exp_00000000000000000000000000000001").unwrap();
+    runner
+        .assign(
+            experiment.as_str(),
+            &candidate,
+            case(),
+            genome,
+            HarnessBudget {
+                max_model_calls: 1,
+                max_total_tokens: 1_000,
+                max_output_tokens: 64,
+                deterministic_seed: 31,
+            },
+        )
+        .unwrap();
+    let lease = LeasedJob {
+        tenant_id: TenantId::parse("ten_00000000000000000000000000000001").unwrap(),
+        job_id: JobId::parse("job_00000000000000000000000000000001").unwrap(),
+        experiment_id: experiment.clone(),
+        candidate_id: candidate,
+        worker_id: WorkerId::parse("wrk_00000000000000000000000000000001").unwrap(),
+        fencing_token: LeaseToken(1),
+        version: 1,
+        lease_expires_at: OffsetDateTime::UNIX_EPOCH,
+    };
+
+    let observation = EvaluationEngine::evaluate_job(&runner, &lease)
+        .await
+        .unwrap();
+
+    assert_eq!(observation.experiment_id, experiment.as_str());
+    assert_eq!(observation.candidate_id, lease.candidate_id);
+    assert_eq!(observation.task_score, 1.0);
 }

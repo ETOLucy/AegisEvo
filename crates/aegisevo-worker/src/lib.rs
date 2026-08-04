@@ -21,5 +21,5 @@ pub use model::{ModelError, ModelGateway, ModelRequest, ModelResponse};
 pub use openai_gateway::{ModelPricing, OpenAiModelGateway};
 pub use process_sandbox::ProcessSandbox;
 pub use redaction::sanitize_provider_error;
-pub use runner::{WorkerOutcome, WorkerRunner};
+pub use runner::{EvaluationEngine, WorkerOutcome, WorkerRunner};
 pub use sandbox::{SandboxCommand, SandboxError, SandboxOutput, SandboxRunner, SandboxTool};

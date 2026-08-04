@@ -15,7 +15,12 @@ fn evaluator_is_deterministic_and_has_no_promotion_capability() {
         lease_expires_at: OffsetDateTime::UNIX_EPOCH,
     };
     let evaluator = DeterministicEvaluator;
-    assert_eq!(evaluator.evaluate(&lease), evaluator.evaluate(&lease));
+    let observation = evaluator.evaluate(&lease);
+    assert_eq!(observation, evaluator.evaluate(&lease));
+    assert_eq!(observation.candidate_id, lease.candidate_id);
+    assert_eq!(observation.model_name, "deterministic-fixture");
+    assert_eq!(observation.usage.model_call_count, 0);
+    assert_eq!(observation.failure, None);
     assert_eq!(
         evaluator.capabilities(),
         &[WorkerCapability::EvaluateDevelopmentFixture]

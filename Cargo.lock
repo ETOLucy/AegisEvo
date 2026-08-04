@@ -8,6 +8,7 @@ version = "0.1.0"
 dependencies = [
  "aegisevo-control",
  "aegisevo-domain",
+ "aegisevo-protocol",
  "aegisevo-storage",
  "axum",
  "hex",
@@ -94,6 +95,7 @@ version = "0.1.0"
 dependencies = [
  "aegisevo-control",
  "aegisevo-domain",
+ "aegisevo-protocol",
  "hex",
  "secrecy",
  "serde",

@@ -11,6 +11,7 @@ postgres-integration = []
 [dependencies]
 aegisevo-control = { path = "../aegisevo-control" }
 aegisevo-domain = { path = "../aegisevo-domain" }
+aegisevo-protocol = { path = "../aegisevo-protocol" }
 secrecy.workspace = true
 serde.workspace = true
 serde_json.workspace = true

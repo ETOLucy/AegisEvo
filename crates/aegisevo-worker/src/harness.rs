@@ -2,7 +2,7 @@ use std::{
     collections::{BTreeMap, BTreeSet},
     path::{Component, Path, PathBuf},
     sync::{
-        Arc,
+        Arc, RwLock,
         atomic::{AtomicU64, Ordering},
     },
     time::{SystemTime, UNIX_EPOCH},
@@ -53,11 +53,20 @@ pub enum HarnessAction {
     Finish,
 }
 
+#[derive(Clone)]
 pub struct HarnessRunner {
     model: Arc<dyn ModelGateway>,
     sandbox: Arc<dyn SandboxRunner>,
     benchmark: Arc<dyn BenchmarkAdapter>,
     task_root: PathBuf,
+    assignments: Arc<RwLock<BTreeMap<(String, String), HarnessAssignment>>>,
+}
+
+#[derive(Clone, PartialEq)]
+struct HarnessAssignment {
+    case: BenchmarkCase,
+    genome: CandidateGenomeV1,
+    budget: HarnessBudget,
 }
 
 impl HarnessRunner {
@@ -75,11 +84,56 @@ impl HarnessRunner {
             sandbox,
             benchmark,
             task_root,
+            assignments: Arc::new(RwLock::new(BTreeMap::new())),
         })
+    }
+
+    pub fn assign(
+        &self,
+        experiment_id: &str,
+        candidate: &str,
+        case: BenchmarkCase,
+        genome: CandidateGenomeV1,
+        budget: HarnessBudget,
+    ) -> Result<(), BenchmarkError> {
+        if experiment_id.is_empty()
+            || candidate_id(&genome).map_err(|_| BenchmarkError::InvalidCase)? != candidate
+        {
+            return Err(BenchmarkError::InvalidCase);
+        }
+        let key = (experiment_id.to_owned(), candidate.to_owned());
+        let assignment = HarnessAssignment {
+            case,
+            genome,
+            budget,
+        };
+        let mut assignments = self
+            .assignments
+            .write()
+            .map_err(|_| BenchmarkError::InvalidCase)?;
+        if assignments
+            .get(&key)
+            .is_some_and(|existing| existing != &assignment)
+        {
+            return Err(BenchmarkError::InvalidCase);
+        }
+        assignments.insert(key, assignment);
+        Ok(())
     }
 
     pub async fn evaluate(
         &self,
+        case: &BenchmarkCase,
+        genome: &CandidateGenomeV1,
+        budget: HarnessBudget,
+    ) -> EvaluationObservationV1 {
+        self.evaluate_in_experiment("harness-first", case, genome, budget)
+            .await
+    }
+
+    async fn evaluate_in_experiment(
+        &self,
+        experiment_id: &str,
         case: &BenchmarkCase,
         genome: &CandidateGenomeV1,
         budget: HarnessBudget,
@@ -101,6 +155,7 @@ impl HarnessRunner {
             genome,
             budget.deterministic_seed,
             budget.max_total_tokens,
+            experiment_id,
         );
 
         if genome.schema_version != "1"
@@ -389,6 +444,27 @@ impl HarnessRunner {
         }
         state.finish()
     }
+
+    pub(crate) async fn evaluate_leased(
+        &self,
+        job: &aegisevo_control::LeasedJob,
+    ) -> Result<EvaluationObservationV1, aegisevo_control::ControlError> {
+        let assignment = self
+            .assignments
+            .read()
+            .map_err(|_| aegisevo_control::ControlError::Internal)?
+            .get(&(job.experiment_id.to_string(), job.candidate_id.clone()))
+            .cloned()
+            .ok_or(aegisevo_control::ControlError::NotFound)?;
+        Ok(self
+            .evaluate_in_experiment(
+                job.experiment_id.as_str(),
+                &assignment.case,
+                &assignment.genome,
+                assignment.budget,
+            )
+            .await)
+    }
 }
 
 struct HarnessPolicy {
@@ -517,10 +593,11 @@ impl EvaluationState {
         genome: &CandidateGenomeV1,
         deterministic_seed: u64,
         token_budget: u64,
+        experiment_id: &str,
     ) -> Self {
         Self {
             schema_version: "evaluation-observation/v1".to_owned(),
-            experiment_id: "harness-first".to_owned(),
+            experiment_id: experiment_id.to_owned(),
             target_pack_id: genome.target_contract.target_pack_id.clone(),
             target_digest,
             candidate_id,

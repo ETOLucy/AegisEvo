@@ -11,6 +11,7 @@ postgres-integration = ["aegisevo-storage/postgres-integration"]
 [dependencies]
 aegisevo-control = { path = "../aegisevo-control" }
 aegisevo-domain = { path = "../aegisevo-domain" }
+aegisevo-protocol = { path = "../aegisevo-protocol" }
 aegisevo-storage = { path = "../aegisevo-storage" }
 axum.workspace = true
 hex.workspace = true
