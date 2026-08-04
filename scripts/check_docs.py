@@ -95,6 +95,23 @@ def check_phase_1b_evidence(path: Path) -> list[str]:
     return errors
 
 
+def check_phase_1b_ci_boundaries(workflow: str, api_flow_source: str) -> list[str]:
+    errors: list[str] = []
+    if not api_flow_source.startswith('#![cfg(feature = "postgres-integration")]\n'):
+        errors.append("API database integration test is not feature-gated")
+    required = {
+        "PostgreSQL CI job is missing DATABASE_URL": "DATABASE_URL:",
+        "storage integration tests do not enable postgres-integration": (
+            "cargo test -p aegisevo-storage --features postgres-integration"
+        ),
+        "API integration tests do not enable postgres-integration": (
+            "cargo test -p aegisevo-api --features postgres-integration"
+        ),
+    }
+    errors.extend(message for message, marker in required.items() if marker not in workflow)
+    return errors
+
+
 def check_relative_links(markdown_files: Iterable[Path], root: Path) -> list[str]:
     errors: list[str] = []
     for markdown_file in markdown_files:
@@ -252,6 +269,8 @@ def parse_args() -> argparse.Namespace:
 def run(generated_contracts: Path | None = None) -> list[str]:
     readme_path = REPOSITORY_ROOT / "README.md"
     architecture_path = REPOSITORY_ROOT / "docs" / "architecture.md"
+    workflow_path = REPOSITORY_ROOT / ".github" / "workflows" / "ci.yml"
+    api_flow_path = REPOSITORY_ROOT / "crates" / "aegisevo-api" / "tests" / "api_flow.rs"
     evidence_path = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
     phase_1b_evidence_path = (
         REPOSITORY_ROOT / "docs" / "evidence" / "phase-1b-durable-demo.json"
@@ -260,9 +279,12 @@ def run(generated_contracts: Path | None = None) -> list[str]:
 
     readme = readme_path.read_text(encoding="utf-8")
     architecture = architecture_path.read_text(encoding="utf-8")
+    workflow = workflow_path.read_text(encoding="utf-8")
+    api_flow_source = api_flow_path.read_text(encoding="utf-8")
     evidence = load_json_object(evidence_path)
     errors = check_demo_metrics(readme, evidence)
     errors.extend(check_phase_1b_evidence(phase_1b_evidence_path))
+    errors.extend(check_phase_1b_ci_boundaries(workflow, api_flow_source))
     errors.extend(check_relative_links(markdown_files, REPOSITORY_ROOT))
     errors.extend(check_workspace_documentation(architecture, REPOSITORY_ROOT))
     errors.extend(check_forbidden_content(markdown_files, REPOSITORY_ROOT))

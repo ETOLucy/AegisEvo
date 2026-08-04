@@ -9,6 +9,7 @@ from pathlib import Path
 from scripts.check_docs import (
     check_demo_metrics,
     check_generated_contracts,
+    check_phase_1b_ci_boundaries,
     check_phase_1b_evidence,
     check_relative_links,
 )
@@ -40,6 +41,21 @@ DESCRIPTION = (
 def test_api_database_flow_requires_postgres_integration_feature() -> None:
     source = API_FLOW_TEST.read_text(encoding="utf-8")
     assert source.startswith('#![cfg(feature = "postgres-integration")]\n')
+
+
+def test_ci_boundary_checker_rejects_ungated_database_test() -> None:
+    workflow = CI_WORKFLOW.read_text(encoding="utf-8")
+    errors = check_phase_1b_ci_boundaries(workflow, "use sqlx::PgPool;\n")
+    assert "API database integration test is not feature-gated" in errors
+
+
+def test_ci_boundary_checker_rejects_missing_postgres_environment() -> None:
+    workflow = CI_WORKFLOW.read_text(encoding="utf-8").replace(
+        "      DATABASE_URL:", "      REMOVED_DB_URL:"
+    )
+    api_source = '#![cfg(feature = "postgres-integration")]\n'
+    errors = check_phase_1b_ci_boundaries(workflow, api_source)
+    assert "PostgreSQL CI job is missing DATABASE_URL" in errors
 
 
 def test_readme_identity_metrics_and_limitations_match_evidence() -> None:
