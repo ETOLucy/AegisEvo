@@ -3,7 +3,7 @@ use std::{collections::BTreeMap, path::PathBuf};
 use async_trait::async_trait;
 use thiserror::Error;
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub enum SandboxTool {
     Search,
     Read,
