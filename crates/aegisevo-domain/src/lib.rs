@@ -11,6 +11,7 @@ mod patch;
 mod pathology;
 mod promotion;
 mod report;
+mod search_pool;
 mod statistics;
 
 pub use archive::{
@@ -38,6 +39,10 @@ pub use promotion::{
 };
 pub use report::{
     ArmReportV1, ComparativeReportV1, ReportInputV1, ReportObservationV1, ReportUsageV1,
+};
+pub use search_pool::{
+    PreparedSearchCandidate, PreparedSearchPool, SearchPoolInputV1, SearchProposalV1,
+    prepare_search_pool,
 };
 pub use statistics::{
     AdjustedComparison, BootstrapConfig, PairwiseDecision, RawComparison, holm_adjust,
