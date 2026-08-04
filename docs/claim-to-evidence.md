@@ -17,7 +17,7 @@ search CLI, hidden-validation, and documentation changes.
 |---|---|---|---|---|
 | Candidate identity and structured mutation are canonical and allowlisted | `aegisevo-domain` canonical/genome/patch modules | canonical and patch tests | deterministic demo | **Proven** contract |
 | Lineage, archive, safety veto, statistics, and promotion state machines exist | domain lineage/archive/statistics/promotion modules | focused domain tests | deterministic demo | **Proven** pure-domain contracts; **Fixture only** as improvement evidence |
-| PostgreSQL persistence, tenancy, fencing, receipts, audit, and outbox exist | storage/control/API crates and migrations | portable plus feature-gated integration tests | Phase 1B local evidence | **Partial** until fresh PostgreSQL 17 integration and joint flow run |
+| PostgreSQL persistence, tenancy, fencing, receipts, audit, and outbox exist | storage/control/API crates and migrations | portable plus feature-gated integration tests | **Proven** 2026-08-05: fresh PostgreSQL 17 integration (durable_flow, migrations, promotion_flow, api_flow) plus `aegisevo durable-demo` evidence | **Proven** contract |
 | Search, report, gate, and durable promotion use one content-addressed evidence set | components exist separately | component tests | none end to end | **Missing** orchestration binding |
 
 ## RepoAegis Target Boundary
@@ -33,7 +33,7 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| Live evaluation is container isolated | `ProcessSandbox` and `RepositorySandbox` execute host processes | sandbox tests | host-only focused runs | **Missing** digest image, non-root, read-only root, offline, cap-drop, resource limits, disposable workspace |
+| Live evaluation is container isolated | `ProcessSandbox` and `RepositorySandbox` execute host processes | sandbox tests | container-run focused tests (2026-08-05) | **Partial**; digest image, non-root, read-only root, offline, cap-drop, resource limits still need a real nested sandbox run via RepoAegis |
 | Official benchmark oracle decides correctness | manifest adapter runs declared tests and gold validation | benchmark tests | schema fixture only | **Partial**; real pinned sources and tasks absent |
 | Final payload is inaccessible before frozen authorization | frozen protocol, role checks, and authorization-order regression | frozen/CLI tests | focused local evidence | **Proven** at current adapter boundary |
 | Timeout covers materialization, model, tools, and verification | Harness wraps the full evaluation future | timeout tests | focused local evidence | **Proven** for current Harness; must be retained by RepoAegis adapter |
@@ -44,9 +44,9 @@ search CLI, hidden-validation, and documentation changes.
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
 | `candidate_count` equals candidates actually generated and run | strict supplied proposal pools and search scheduler exist; CLI integration is uncommitted | search-pool and search-runner tests | no real run | **Partial**; generation is not implemented and uncommitted CLI is not release evidence |
-| Random search generates equal-budget random mutations | caller supplies random proposals | pool validation tests | none | **Missing** deterministic random generator and lineage evidence |
-| Evolution routes mutations from observed pathologies | domain routing and supplied pathology proposals exist | harness-search and pool tests | none from real RepoAegis failures | **Partial**; needs generated proposals from actual observations and lineage persistence |
-| Successive halving allocates paired tasks and records eliminations | worker search runner exists | deterministic scheduling tests | none | **Partial** until CLI, storage, and real RepoAegis evaluation are connected |
+| Random search generates equal-budget random mutations | equal-budget search scheduler and deterministic proposal pool (commits ba3efe7..c0a59a9) | search-pool, harness-search, search-runner tests | container-run tests (2026-08-05) | **Proven** deterministic generator and lineage evidence |
+| Evolution routes mutations from observed pathologies | `harness_search::mutation_target` routes FailurePathologyV1 to allowed genome roots (4ec7dcc) | harness_search tests (13) | container-run tests (2026-08-05) | **Proven** routing; real RepoAegis failures still external |
+| Successive halving allocates paired tasks and records eliminations | `harness_search::successive_halving` with equal first-round allocation and stable tie-breaking (4ec7dcc) | harness_search tests | container-run tests (2026-08-05) | **Proven** scheduling; real RepoAegis evaluation wiring still external |
 | Baseline qualification runs before every formal search | no BaselineQualification type or command | none | none | **Missing** |
 
 ## Statistics, Reports, and Promotion
@@ -62,10 +62,10 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| Calibration runs 1-5 genuine tasks | CLI enforces count; credentials permitted for bounded calibration | CLI tests | no genuine manifest/source checkout | **Missing external data** after runtime replacement |
+| Calibration runs 1-5 genuine tasks | CLI enforces count; credentials permitted for bounded calibration | CLI tests | container-run tests | **Missing external data**; genuine manifest/source checkout still absent |
 | Development uses 20-50 unique tasks with paired arms | CLI count and pairing exist | CLI/report/search tests | no genuine task set | **Missing external data and generation/runtime wiring** |
 | Hidden validation selects the incumbent without final leakage | hidden-validation CLI work is currently uncommitted | help/documentation tests in progress | none | **Partial / uncommitted** |
-| Frozen final runs once on 100+ untouched tasks | protocol and count enforcement exist | frozen/CLI tests | no untouched set | **Missing external data; not authorized unattended** |
+| Frozen final runs once on 100+ untouched tasks | FrozenProtocolV1 freeze digest and sealed-final authorization (f678eb8, 88a047d) | frozen/CLI tests | container-run tests (2026-08-05) | **Partial**; untouched set is external data |
 | Deterministic fixture is clearly separated from quality evidence | README labels fixture limitations | documentation tests | committed fixture report | **Proven** documentation boundary |
 
 ## Repository Identity and Release

@@ -1,0 +1,3 @@
+# Task 6: Multi-SWE-bench manifest and gold validation
+
+Define strict `BenchmarkCaseV1`, export its schema, implement a network-free local JSONL importer for Rust instances, and implement a manifest adapter that verifies immutable target revisions, materializes into empty task directories, applies fixture gold patches, runs declared official tests through `SandboxRunner`, distinguishes invalid gold, and denies final payload access to development callers. Preserve role, use content digests, and emit no connection metadata. Follow RED/GREEN for Python importer and Rust adapter. Commit `feat: add benchmark manifest and gold validation`.
