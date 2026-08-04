@@ -963,3 +963,173 @@ metrics, and no prohibited connection metadata.
 git add docs/evidence docs/release
 git commit -m "eval: publish harness-first comparative results"
 ```
+
+---
+
+### Task 15: Validate equal-size structured search candidate pools
+
+**Files:**
+- Create: `crates/aegisevo-domain/src/search_pool.rs`
+- Modify: `crates/aegisevo-domain/src/lib.rs`
+- Create: `crates/aegisevo-domain/tests/search_pool.rs`
+
+**Interfaces:**
+- Produces: `SearchPoolInputV1`, `SearchProposalV1`, `PreparedSearchPool`, and
+  `prepare_search_pool(input, candidate_count, mutable_fields)`.
+- Consumes: `CandidateGenomeV1`, `StructuredPatchV1`, `FailurePathologyV1`,
+  `apply_structured_patch`, `mutation_target`, and canonical candidate IDs.
+
+- [ ] **Step 1: Write failing candidate-pool tests**
+
+Build one seed genome, two random proposals, and two pathology-directed proposals. Assert that
+preparation reconstructs every child from its structured patch, produces equal-size random and
+evolution pools, preserves candidate IDs and proposal evidence, and rejects duplicate child IDs.
+
+Also assert rejection when:
+
+- the two pools have different counts or differ from `candidate_count`;
+- a patch claims the wrong parent;
+- a random patch touches a root outside the frozen `mutable_fields`;
+- an evolution patch touches a root outside `mutation_target(pathology).allowed_roots()`;
+- a proposal contains final-task evidence or connection metadata.
+
+- [ ] **Step 2: Run and verify RED**
+
+```powershell
+cargo test -p aegisevo-domain --test search_pool
+```
+
+Expected: compilation fails because the search-pool types do not exist.
+
+- [ ] **Step 3: Implement strict pool preparation**
+
+Use strict serde records. `SearchProposalV1` contains a bounded experiment-local proposal ID, a
+`StructuredPatchV1`, and an optional `FailurePathologyV1`; random proposals require `None`, while
+evolution proposals require `Some`. Apply random patches with the declared frozen mutable roots and
+evolution patches with the intersection of those roots and the pathology-selected roots. Store only
+candidate IDs, child genomes, patch digests, and bounded pathology evidence references.
+
+- [ ] **Step 4: Verify and commit**
+
+```powershell
+cargo test -p aegisevo-domain --test search_pool
+cargo clippy -p aegisevo-domain --all-targets -- -D warnings
+git add crates/aegisevo-domain
+git commit -m "feat: validate structured search candidate pools"
+```
+
+---
+
+### Task 16: Run equal-budget successive-halving searches
+
+**Files:**
+- Create: `crates/aegisevo-worker/src/search_runner.rs`
+- Modify: `crates/aegisevo-worker/src/lib.rs`
+- Create: `crates/aegisevo-worker/tests/search_runner.rs`
+
+**Interfaces:**
+- Produces: `SearchRunner`, `SearchRunInput`, `SearchRunEvidenceV1`, `SearchEvaluation`, and
+  `SearchEvaluator`.
+- Consumes: `PreparedSearchPool`, development `BenchmarkCase` values, `HarnessBudget`, declared
+  seeds, and the domain successive-halving ranking rules.
+
+- [ ] **Step 1: Write failing deterministic scheduling tests**
+
+Use a fake evaluator that records `(arm, candidate_id, round, case_id, seed, budget)` and returns
+scripted observations. Assert random and evolution receive the same candidate count, same ordered
+task-seed allocations, identical task-level budgets, and equal aggregate allocation per round.
+Assert safety-vetoed candidates never advance, tie-breaking is stable by candidate ID, the final
+winner matches the evidence, and calibration or sealed-final cases are rejected.
+
+- [ ] **Step 2: Run and verify RED**
+
+```powershell
+cargo test -p aegisevo-worker --test search_runner
+```
+
+Expected: compilation fails because the runner does not exist.
+
+- [ ] **Step 3: Implement bounded round orchestration**
+
+Use a deterministic shared permutation of development task-seed pairs. In round `r`, give every
+active candidate in both pools the same next `2^r` pairs, bounded by the declared pair count. Rank
+only cumulative observations available at the end of that round: safety first, then mean resolved
+score, normalized cost, and candidate ID. Eliminate the lower half while at least two candidates
+remain. Reject a run if either arm cannot receive exactly the same schedule or accounting is
+incomplete.
+
+The evidence record contains proposal and candidate IDs, round allocations, eliminations, winner
+IDs, per-evaluation typed observations, total token categories, calls, latency, estimated cost, and
+normalized failures. It contains no genome bodies, patches, raw trajectories, task payloads, or
+connection metadata.
+
+- [ ] **Step 4: Verify and commit**
+
+```powershell
+cargo test -p aegisevo-worker --test search_runner
+cargo clippy -p aegisevo-worker --all-targets -- -D warnings
+git add crates/aegisevo-worker
+git commit -m "feat: run equal-budget harness searches"
+```
+
+---
+
+### Task 17: Expose search, winner export, and synchronized operations
+
+**Files:**
+- Modify: `crates/aegisevo-cli/src/main.rs`
+- Modify: `crates/aegisevo-cli/tests/cli.rs`
+- Modify: `README.md`
+- Modify: `docs/architecture.md`
+- Modify: `docs/operations/real-evaluation.md`
+- Modify: `python/tests/test_documentation.py`
+
+**Interfaces:**
+- Produces: `aegisevo evaluation search`, deterministic search evidence, and no-overwrite random
+  and evolution winner genome exports.
+- Consumes: a strict local search-pool JSON file and the same manifest, sandbox, executable, model,
+  pricing, task budget, evaluator digest, benchmark digest, and seeds used by development runs.
+
+- [ ] **Step 1: Write failing CLI and documentation tests**
+
+Assert `evaluation search --help` exposes candidate-pool input, development manifest, shared budget,
+round count, evidence output, and both winner outputs. Add a fake-backed integration seam proving
+that winner files match evidence IDs and overwrite is refused. Require the tutorial to show pool
+preparation, search execution, development comparison, freeze preparation, final execution, and
+failure/rerun rules in that order.
+
+- [ ] **Step 2: Run and verify RED**
+
+```powershell
+cargo test -p aegisevo-cli --test cli
+python -m pytest python/tests/test_documentation.py -q
+```
+
+Expected: CLI help and tutorial assertions fail because the command is absent.
+
+- [ ] **Step 3: Implement the CLI without duplicating evaluation policy**
+
+Factor manifest-stage validation, executable sandbox construction, gold validation, model gateway
+construction, and digest normalization out of `run_evaluation` into private helpers used by both
+commands. Restrict search to 20-50 development cases. Prepare the candidate pool, run the shared
+search runner, verify each winner ID against its genome, then atomically write evidence and winner
+files with trailing LFs and no overwrite unless all requested outputs use `--force`.
+
+- [ ] **Step 4: Synchronize architecture and tutorial**
+
+Document the strict candidate-pool format, how pathology evidence routes evolution patches, how
+random patches use the same mutable field set without pathology routing, how successive-halving
+allocations remain paired, how winner genomes feed `evaluation run`, and why final tasks cannot be
+used by `evaluation search`. Preserve all publication restrictions.
+
+- [ ] **Step 5: Verify and commit**
+
+```powershell
+cargo fmt --all -- --check
+cargo clippy --workspace --all-targets --all-features -- -D warnings
+cargo test --workspace
+python -m pytest python/tests -q
+python scripts/check_docs.py
+git add crates/aegisevo-cli README.md docs python/tests/test_documentation.py
+git commit -m "feat: orchestrate equal-budget harness search"
+```
