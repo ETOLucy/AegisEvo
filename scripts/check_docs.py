@@ -27,6 +27,12 @@ FORBIDDEN_PATTERNS = {
     ),
     "private loopback proxy": re.compile(r"http://127\.0\.0\.1:\d+"),
     "private Windows user path": re.compile(r"[A-Za-z]:\\Users\\[^\\\s]+"),
+    "private model endpoint": re.compile(
+        r"(?i)(?:OPENAI_(?:BASE_URL|API_BASE)|[\"']base_url[\"'])\s*[:=]\s*[\"']?https?://"
+    ),
+    "private proxy configuration": re.compile(
+        r"(?i)(?:HTTP_PROXY|HTTPS_PROXY)\s*=\s*[\"']?https?://"
+    ),
 }
 MAX_PUBLICATION_FILE_BYTES = 5_000_000
 MAX_PHASE_1B_EVIDENCE_BYTES = 16_384
