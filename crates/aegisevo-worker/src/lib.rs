@@ -11,6 +11,7 @@ mod redaction;
 mod repository_sandbox;
 mod runner;
 mod sandbox;
+mod search_runner;
 
 pub use benchmark::{
     BenchmarkAdapter, BenchmarkCase, BenchmarkError, MaterializedCase, VerifierOutcome,
@@ -27,3 +28,8 @@ pub use redaction::sanitize_provider_error;
 pub use repository_sandbox::RepositorySandbox;
 pub use runner::{EvaluationEngine, WorkerOutcome, WorkerRunner};
 pub use sandbox::{SandboxCommand, SandboxError, SandboxOutput, SandboxRunner, SandboxTool};
+pub use search_runner::{
+    SearchAssignment, SearchEliminationV1, SearchEvaluationV1, SearchEvaluator,
+    SearchRoundEvidenceV1, SearchRunError, SearchRunEvidenceV1, SearchRunInput, SearchRunner,
+    SearchUsageV1,
+};

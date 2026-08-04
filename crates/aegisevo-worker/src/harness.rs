@@ -146,7 +146,7 @@ impl HarnessRunner {
             .await
     }
 
-    async fn evaluate_in_experiment(
+    pub(crate) async fn evaluate_in_experiment(
         &self,
         experiment_id: &str,
         case: &BenchmarkCase,
