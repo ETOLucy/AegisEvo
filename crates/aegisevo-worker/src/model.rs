@@ -34,6 +34,8 @@ pub enum ModelError {
     InvalidResponse,
     #[error("model request exceeded its budget")]
     BudgetExceeded,
+    #[error("model configuration is invalid")]
+    InvalidConfiguration,
 }
 
 #[async_trait]

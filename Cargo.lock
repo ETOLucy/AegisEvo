@@ -114,6 +114,7 @@ dependencies = [
  "aegisevo-protocol",
  "aegisevo-storage",
  "async-trait",
+ "secrecy",
  "serde",
  "serde_json",
  "sha2",
