@@ -1,3 +1,0 @@
-# Task 2: Define provider-neutral evaluation ports
-
-Create model, benchmark, and sandbox modules in `aegisevo-worker`. Define async traits for model response, benchmark materialize/verify, and sandbox execution. Public response/error types must be typed and contain no endpoint, URL, header, credential, or raw transport error fields. `ModelResponse` carries model name, assistant text, `ModelUsageV1`, latency, estimated cost, and correlation ID. Sandbox inputs use an allowlisted tool enum rather than arbitrary shell strings. Write compile-failing fake adapter tests first, then implement minimal types, run worker port tests and Clippy, commit `feat: define real evaluation adapter ports`, and record the report.
