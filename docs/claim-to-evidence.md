@@ -47,7 +47,7 @@ search CLI, hidden-validation, and documentation changes.
 | Random search generates equal-budget random mutations | equal-budget search scheduler and deterministic proposal pool (commits ba3efe7..c0a59a9) | search-pool, harness-search, search-runner tests | container-run tests (2026-08-05) | **Proven** deterministic generator and lineage evidence |
 | Evolution routes mutations from observed pathologies | `harness_search::mutation_target` routes FailurePathologyV1 to allowed genome roots (4ec7dcc) | harness_search tests (13) | container-run tests (2026-08-05) | **Proven** routing; real RepoAegis failures still external |
 | Successive halving allocates paired tasks and records eliminations | `harness_search::successive_halving` with equal first-round allocation and stable tie-breaking (4ec7dcc) | harness_search tests | container-run tests (2026-08-05) | **Proven** scheduling; real RepoAegis evaluation wiring still external |
-| Baseline qualification runs before every formal search | no BaselineQualification type or command | none | none | **Missing** |
+| Baseline qualification runs before every formal search | `BaselineQualificationV1` gates gold validation, genome, and budget checks; `evaluation baseline-qualify` collects gold failures instead of aborting and writes a deterministic `qualified` record | domain tests (6) + CLI tests (2) | container-run `cargo test` 2026-08-06 | **Proven** contract; real gold patches remain external |
 
 ## Statistics, Reports, and Promotion
 

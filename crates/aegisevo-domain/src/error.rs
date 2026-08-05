@@ -42,6 +42,8 @@ pub enum DomainError {
     ArchiveEvidenceConflict(String),
     #[error("invalid statistical input: {0}")]
     StatisticalInput(String),
+    #[error("invalid baseline qualification: {0}")]
+    InvalidBaselineQualification(String),
     #[error("illegal promotion transition from {from} to {to}")]
     IllegalPromotionTransition { from: String, to: String },
     #[error("optimistic version conflict: expected {expected}, actual {actual}")]

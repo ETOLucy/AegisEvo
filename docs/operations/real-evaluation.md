@@ -115,6 +115,27 @@ Confirm the output has bounded failures, correct token categories and model-call
 latency, no task payloads, and no connection metadata. Fix only execution or accounting defects.
 Do not cite calibration scores as model-quality evidence.
 
+## Run Baseline Qualification
+
+Before every formal development search, confirm the data and configuration are usable without
+spending model budget. This gate collects gold failures instead of aborting, so a partial dataset
+produces a deterministic qualification record rather than a half-run:
+
+```powershell
+cargo run -p aegisevo-cli -- evaluation baseline-qualify --experiment-id development-001 `
+  --manifest eval-root/manifests/development.json --baseline-genome eval-root/genomes/baseline.json `
+  --sandbox-root eval-root --source-cache eval-root/sources --task-root eval-root/tasks/qualify `
+  --git $git --cargo $cargo --rg $rg --seeds 7 `
+  --evaluator-digest $evaluatorDigest --benchmark-digest $benchmarkDigest `
+  --max-model-calls 8 --max-total-tokens 20000 --max-output-tokens 2000 --time-limit-ms 120000 `
+  --output eval-root/evidence/baseline-qualification.json
+```
+
+The record binds the baseline candidate, both digests, the development stage, gold-validated and
+gold-failure case counts, and the genome/budget checks. `qualified` is true only when every gold
+patch validates, the baseline genome is well formed, and the budget inputs are valid. A
+disqualification is an infrastructure invalidation: repair the dataset or configuration before any
+model calls and rerun with a new task root.
 ## Run Development Search
 
 Development search accepts 20 to 50 disjoint genuine cases. It compares equal-size random and

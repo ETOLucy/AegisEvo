@@ -16,10 +16,10 @@ use aegisevo_control::{
     PrincipalId, RequestDigest, Role, RouteId, TenantId, TokenFingerprint, WorkerId,
 };
 use aegisevo_domain::{
-    CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm, ExperimentBudget,
-    ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1, FrozenRunV1, ReportInputV1,
-    ReportObservationV1, ReportUsageV1, SearchPoolInputV1, candidate_id, canonical_json,
-    prepare_search_pool, run_fixture_experiment,
+    BaselineQualificationV1, CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm,
+    ExperimentBudget, ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1, FrozenRunV1,
+    ReportInputV1, ReportObservationV1, ReportUsageV1, SearchPoolInputV1, candidate_id,
+    canonical_json, prepare_search_pool, run_fixture_experiment,
 };
 use aegisevo_protocol::{BenchmarkCaseV1, EvaluationCaseRoleV1, ProtocolError, export_contracts};
 use aegisevo_storage::{PgStore, StorageError};
@@ -161,6 +161,7 @@ struct ReportArgs {
 enum EvaluationCommand {
     Run(Box<EvaluationRunArgs>),
     Search(Box<EvaluationSearchArgs>),
+    BaselineQualify(Box<EvaluationBaselineQualifyArgs>),
     PrepareFreeze(Box<EvaluationPrepareFreezeArgs>),
     Freeze(EvaluationFreezeArgs),
 }
@@ -217,6 +218,46 @@ struct EvaluationSearchArgs {
     random_winner_output: PathBuf,
     #[arg(long)]
     evolution_winner_output: PathBuf,
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Debug, Args)]
+struct EvaluationBaselineQualifyArgs {
+    #[arg(long)]
+    experiment_id: String,
+    #[arg(long)]
+    manifest: PathBuf,
+    #[arg(long)]
+    baseline_genome: PathBuf,
+    #[arg(long)]
+    sandbox_root: PathBuf,
+    #[arg(long)]
+    source_cache: PathBuf,
+    #[arg(long)]
+    task_root: PathBuf,
+    #[arg(long)]
+    git: PathBuf,
+    #[arg(long)]
+    cargo: PathBuf,
+    #[arg(long)]
+    rg: PathBuf,
+    #[arg(long, value_delimiter = ',', required = true)]
+    seeds: Vec<u64>,
+    #[arg(long)]
+    evaluator_digest: String,
+    #[arg(long)]
+    benchmark_digest: String,
+    #[arg(long)]
+    max_model_calls: u32,
+    #[arg(long)]
+    max_total_tokens: u64,
+    #[arg(long)]
+    max_output_tokens: u32,
+    #[arg(long)]
+    time_limit_ms: u64,
+    #[arg(long)]
+    output: PathBuf,
     #[arg(long)]
     force: bool,
 }
@@ -406,6 +447,9 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         Command::Evaluation {
             command: EvaluationCommand::Search(args),
         } => run_search(*args).await,
+        Command::Evaluation {
+            command: EvaluationCommand::BaselineQualify(args),
+        } => run_baseline_qualify(*args).await,
         Command::Evaluation {
             command: EvaluationCommand::Freeze(args),
         } => run_freeze(args),
@@ -854,6 +898,90 @@ fn benchmark_case(case: &BenchmarkCaseV1) -> BenchmarkCase {
     }
 }
 
+async fn run_baseline_qualify(args: EvaluationBaselineQualifyArgs) -> Result<(), CliError> {
+    validate_qualification_args(&args)?;
+    let all_cases = read_json::<Vec<BenchmarkCaseV1>>(&args.manifest)?;
+    let (stage, cases) = evaluation_cases(all_cases, EvaluationStageArg::Development)?;
+    validate_case_platform(&cases)?;
+    let baseline = read_json::<CandidateGenomeV1>(&args.baseline_genome)?;
+    let baseline_candidate_id = candidate_id(&baseline)?;
+    genome_tools(&baseline)?;
+    fs::create_dir_all(&args.task_root).map_err(|source| CliError::CreateDirectory {
+        path: args.task_root.clone(),
+        source,
+    })?;
+    let sandbox: Arc<dyn SandboxRunner> = Arc::new(RepositorySandbox::new(
+        &args.sandbox_root,
+        &args.git,
+        &args.cargo,
+        &args.rg,
+    )?);
+    let mut source_checkouts = BTreeMap::new();
+    for case in &cases {
+        let key = format!("{}/{}", case.source.organization, case.source.repository);
+        source_checkouts.insert(
+            key,
+            args.source_cache
+                .join(&case.source.organization)
+                .join(&case.source.repository),
+        );
+    }
+    let adapter =
+        ManifestBenchmarkAdapter::new(cases.clone(), source_checkouts, Arc::clone(&sandbox))?;
+    let mut gold_validated = 0u64;
+    let mut gold_failures = Vec::new();
+    for (index, case) in cases.iter().enumerate() {
+        let destination = args.task_root.join(format!("qualify-{index}"));
+        fs::create_dir(&destination).map_err(|source| CliError::CreateDirectory {
+            path: destination.clone(),
+            source,
+        })?;
+        let materialized = match adapter.materialize(case, &destination).await {
+            Ok(materialized) => materialized,
+            Err(_) => {
+                gold_failures.push(case.case_id.clone());
+                continue;
+            }
+        };
+        match adapter.validate_gold(case, &materialized).await {
+            Ok(_) => gold_validated += 1,
+            Err(_) => gold_failures.push(case.case_id.clone()),
+        }
+    }
+    let qualification = BaselineQualificationV1::new(
+        &args.experiment_id,
+        stage,
+        &args.evaluator_digest,
+        &args.benchmark_digest,
+        &baseline_candidate_id,
+        cases.len() as u64,
+        gold_validated,
+        gold_failures,
+        true,
+        true,
+    )?;
+    let mut bytes = serde_json::to_vec_pretty(&qualification)?;
+    bytes.push(b'\n');
+    write_output(&args.output, &bytes, args.force)
+}
+
+fn validate_qualification_args(args: &EvaluationBaselineQualifyArgs) -> Result<(), CliError> {
+    let pricing = args.max_model_calls > 0
+        && args.max_total_tokens > 0
+        && args.max_output_tokens > 0
+        && args.time_limit_ms > 0
+        && u64::from(args.max_output_tokens) <= args.max_total_tokens;
+    let seeds = !args.seeds.is_empty()
+        && args.seeds.iter().collect::<BTreeSet<_>>().len() == args.seeds.len();
+    let digests =
+        canonical_sha256(&args.evaluator_digest) && canonical_sha256(&args.benchmark_digest);
+    if !(pricing && seeds && digests) {
+        return Err(CliError::Configuration(
+            "invalid baseline qualification budget, seeds, or digest",
+        ));
+    }
+    Ok(())
+}
 async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
     validate_evaluation_args(&args)?;
     let (stage, cases) = evaluation_cases(read_manifest(&args.manifest)?, args.stage)?;

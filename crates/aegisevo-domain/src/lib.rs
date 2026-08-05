@@ -1,4 +1,5 @@
 mod archive;
+mod baseline_qualification;
 mod canonical;
 mod demo;
 mod error;
@@ -19,6 +20,7 @@ pub use archive::{
     AdmissionDecision, ArchiveNicheKey, ArchivePolicy, EvaluationEvidence, QualityArchive,
     QualityVector,
 };
+pub use baseline_qualification::BaselineQualificationV1;
 pub use canonical::{candidate_id, canonical_json};
 pub use demo::{DemoReport, demo_report_digest, run_fixture_experiment};
 pub use error::DomainError;

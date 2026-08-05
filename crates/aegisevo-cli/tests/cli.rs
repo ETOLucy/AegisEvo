@@ -558,3 +558,81 @@ fn evaluation_run_rejects_a_development_manifest_below_the_claim_floor() {
         .failure()
         .stderr(predicates::str::contains("manifest case count is invalid"));
 }
+
+#[test]
+fn evaluation_help_lists_baseline_qualify() {
+    command()
+        .args(["evaluation", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("baseline-qualify"));
+}
+
+#[test]
+fn evaluation_baseline_qualify_rejects_manifest_below_claim_floor() {
+    let directory = tempfile::tempdir().unwrap();
+    let fixture_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../examples/evaluation/benchmark-case.json");
+    let mut fixture: BenchmarkCaseV1 =
+        serde_json::from_slice(&fs::read(fixture_path).unwrap()).unwrap();
+    fixture.role = EvaluationCaseRoleV1::Development;
+    fixture.platform = std::env::consts::OS.to_owned();
+    let cases = (0..3)
+        .map(|index| {
+            let mut case = fixture.clone();
+            case.case_id = format!("fixture-org/fixture-repo#{index}");
+            case
+        })
+        .collect::<Vec<_>>();
+    let manifest = directory.path().join("dev-manifest.json");
+    fs::write(&manifest, serde_json::to_vec(&cases).unwrap()).unwrap();
+    let baseline = directory.path().join("baseline.json");
+    fs::write(
+        &baseline,
+        serde_json::to_vec(&freeze_genome("baseline")).unwrap(),
+    )
+    .unwrap();
+
+    command()
+        .env_clear()
+        .env("OPENAI_MODEL", "fixture-model")
+        .env("OPENAI_MODEL_VERSION", "fixture-version")
+        .args([
+            "evaluation",
+            "baseline-qualify",
+            "--experiment-id",
+            "qualify-1",
+        ])
+        .arg("--manifest")
+        .arg(&manifest)
+        .arg("--baseline-genome")
+        .arg(&baseline)
+        .args(["--evaluator-digest"])
+        .arg(format!("sha256:{}", "a".repeat(64)))
+        .args(["--benchmark-digest"])
+        .arg(format!("sha256:{}", "b".repeat(64)))
+        .args([
+            "--seeds",
+            "7",
+            "--max-model-calls",
+            "8",
+            "--max-total-tokens",
+            "20000",
+            "--max-output-tokens",
+            "2000",
+            "--time-limit-ms",
+            "120000",
+        ])
+        .arg("--sandbox-root")
+        .arg(directory.path())
+        .arg("--source-cache")
+        .arg(directory.path())
+        .arg("--task-root")
+        .arg(directory.path().join("tasks"))
+        .args(["--git", "git", "--cargo", "cargo", "--rg", "rg"])
+        .arg("--output")
+        .arg(directory.path().join("qualification.json"))
+        .assert()
+        .failure()
+        .stderr(predicates::str::contains("manifest case count is invalid"));
+}
