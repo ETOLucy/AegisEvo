@@ -63,7 +63,7 @@ jobs:
 
       - name: Contract, documentation, and privacy scan
         run: |
-          python scripts/validate_logo_assets.py docs/brand
+          python scripts/validate_logo_assets.py docs
           python scripts/check_docs.py --generated-contracts .generated-contracts
           python scripts/check_docs.py
 

@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/aegisevo-lockup-dark.svg">
-    <img src="docs/brand/aegisevo-lockup.svg" width="480" alt="AegisEvo paired-wing seed logo and wordmark">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-lockup-dark.svg">
+    <img src="docs/aegisevo-lockup.svg" width="480" alt="AegisEvo paired-wing seed logo and wordmark">
   </picture>
 </p>
 

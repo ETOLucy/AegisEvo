@@ -8,11 +8,11 @@ ROOT = Path(__file__).parents[2]
 
 
 def test_committed_brand_asset_set_is_complete_and_safe() -> None:
-    assert validate(ROOT / "docs" / "brand") == []
+    assert validate(ROOT / "docs") == []
 
 
 def test_builder_generates_rasters_without_an_external_renderer(tmp_path: Path) -> None:
-    source = ROOT / "docs" / "brand"
+    source = ROOT / "docs"
     brand = tmp_path / "brand"
     brand.mkdir()
     for path in source.glob("*.svg"):
@@ -40,7 +40,7 @@ def test_dark_social_preview_keeps_aegis_name_and_seed_visible() -> None:
 
 def test_validator_rejects_external_svg_reference(tmp_path: Path) -> None:
     brand = tmp_path / "brand"
-    shutil.copytree(ROOT / "docs" / "brand", brand)
+    shutil.copytree(ROOT / "docs", brand)
     (brand / "aegisevo-mark.svg").write_text(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1">'
         '<title>bad</title><image href="https://example.invalid/a.png"/></svg>',
