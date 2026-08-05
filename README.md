@@ -111,13 +111,6 @@ repository does not contain hidden or sealed test payloads.
 
 These roadmap items are not implemented in Phase 1B.
 
-## Research Status
-
-Research claims and adoption decisions are recorded in the
-[research evidence ledger](docs/research/2026-07-31-agent-evolution-foundations.md). It
-distinguishes author-reported conference status from early arXiv preprints; the July 2026 papers
-are not presented as peer-reviewed results.
-
 ## Security And License
 
 Candidate patches are allowlisted, unsafe evidence is a hard veto, promotion requires statistical
@@ -125,7 +118,6 @@ and approval gates, and the demo runs without credentials or target-repository w
 an external pinned target descriptor; its source, private documentation, and brand assets are not
 copied into this repository.
 
-See the [threat model](docs/threat-model.md), [Phase 1A report](docs/phase-1a-release-report.md), and
-[Phase 1B report](docs/release/phase-1b-report.md) for residual risks and gate evidence.
+See the [threat model](docs/threat-model.md) for residual risks and gate evidence.
 
 Licensed under the [Apache License 2.0](LICENSE).

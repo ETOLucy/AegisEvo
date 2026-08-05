@@ -129,5 +129,3 @@ optional model-weight training.
 None of those services are required by, or represented as complete in, Phase 1A.
 They are planned, not implemented.
 
-See the [Phase 1 design](superpowers/specs/2026-07-31-phase-1-evolution-kernel-design.md) and
-[research evidence ledger](research/2026-07-31-agent-evolution-foundations.md).
