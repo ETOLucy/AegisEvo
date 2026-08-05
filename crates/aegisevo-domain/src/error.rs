@@ -4,6 +4,8 @@ use thiserror::Error;
 pub enum DomainError {
     #[error("failed to serialize canonical JSON: {0}")]
     Serialization(String),
+    #[error("invalid target pack: {0}")]
+    InvalidTargetPack(String),
     #[error("invalid structured patch: {0}")]
     InvalidPatch(String),
     #[error("patch path is outside the allowed roots: {path}")]

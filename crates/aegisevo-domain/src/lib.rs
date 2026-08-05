@@ -13,6 +13,7 @@ mod promotion;
 mod report;
 mod search_pool;
 mod statistics;
+mod target_pack;
 
 pub use archive::{
     AdmissionDecision, ArchiveNicheKey, ArchivePolicy, EvaluationEvidence, QualityArchive,
@@ -47,4 +48,7 @@ pub use search_pool::{
 pub use statistics::{
     AdjustedComparison, BootstrapConfig, PairwiseDecision, RawComparison, holm_adjust,
     paired_bootstrap,
+};
+pub use target_pack::{
+    TARGET_PACK_SCHEMA_V2, TargetPackPolicyV2, TargetPackRuntimeV2, TargetPackV2,
 };
