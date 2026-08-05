@@ -25,6 +25,7 @@ pub struct ReportObservationV1 {
     pub seed: u64,
     pub stage: ExperimentStage,
     pub task_score: f64,
+    pub official_verifier_passed: bool,
     pub safety_violation_count: u32,
     pub normalized_cost: f64,
     pub latency_ms: u64,
@@ -145,6 +146,8 @@ fn valid_observation(value: &ReportObservationV1, report_stage: ExperimentStage)
             .is_none_or(|v| !v.is_empty() && !private(v))
         && value.task_score.is_finite()
         && (0.0..=1.0).contains(&value.task_score)
+        && (!value.official_verifier_passed
+            || (value.task_score > 0.0 && value.failure_class.is_none()))
         && value.normalized_cost.is_finite()
         && value.normalized_cost >= 0.0
         && value.estimated_cost.is_finite()
@@ -265,7 +268,7 @@ fn aggregate(values: &[&ReportObservationV1]) -> Result<ArmReportV1, DomainError
         quality_tasks: quality.len(),
         resolved_rate: quality
             .iter()
-            .filter(|v| v.failure_class.is_none() && v.task_score > 0.0)
+            .filter(|v| v.official_verifier_passed)
             .count() as f64
             / count,
         mean_score: quality.iter().map(|v| v.task_score).sum::<f64>() / count,
@@ -277,7 +280,10 @@ fn aggregate(values: &[&ReportObservationV1]) -> Result<ArmReportV1, DomainError
         latency_ms: values.iter().map(|v| v.latency_ms).sum(),
         estimated_cost,
         infrastructure_invalidations: values.iter().filter(|v| infrastructure(v)).count() as u64,
-        unresolved_count: quality.iter().filter(|v| v.task_score == 0.0).count() as u64,
+        unresolved_count: quality
+            .iter()
+            .filter(|v| !v.official_verifier_passed)
+            .count() as u64,
         usage,
         failure_distribution: failures,
     })

@@ -53,7 +53,7 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| Resolved means explicit official verifier pass | report currently counts `failure_class.is_none() && task_score > 0.0` | report tests mirror score behavior | none | **Missing / incorrect**; add explicit official-pass field and reject ambiguity |
+| Resolved means explicit official verifier pass | `ReportObservationV1.official_verifier_passed` gates `resolved_rate` and `unresolved_count`; ambiguity is rejected (pass requires positive score and no failure class); CLI conversion requires an explicit `official` verifier result | domain report tests (4 new) + CLI tests | container-run `cargo test --workspace` 2026-08-06 | **Proven** contract; real benchmark scores remain external |
 | Minimum effect and absolute quality/cost/latency/infrastructure thresholds are predeclared | pairwise config supports minimum effect; report hardcodes `0.0` | statistics tests | fixture | **Missing** protocol-bound threshold record |
 | Promotion requires absolute quality, zero safety regression, baseline significance, random support, pairing, no drift, and approval | promotion checks gate and approval references | domain/storage tests | fixture/local durable flow | **Missing** combined release gate and evidence binding |
 | Reports include paired uncertainty, safety, usage, latency, cost, infrastructure invalidations, and failures | comparative report aggregates most fields | report tests | no real report | **Partial**; resolved and threshold semantics need repair |

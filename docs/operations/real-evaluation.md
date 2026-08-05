@@ -261,6 +261,11 @@ differences, bootstrap uncertainty, safety counts, input/output/cached/reasoning
 counts, latency, estimated cost, and normalized failures. Infrastructure invalidations remain
 separate from task-quality failures.
 
+`Resolved` means the official verifier explicitly passed (`official_verifier_passed`) on a
+non-infrastructure observation. A partial score without an official pass is not resolved, and an
+observation that claims an official pass with a zero score or a failure class is rejected as
+ambiguous before statistics are computed.
+
 ## Failure And Rerun Rules
 
 - `evaluation_timeout`, budget exhaustion, tool misuse, and model failures are observed outcomes;

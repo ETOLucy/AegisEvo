@@ -3,13 +3,18 @@ use aegisevo_domain::{
     ReportUsageV1,
 };
 
-fn observation(arm: ExperimentArm, score: f64) -> ReportObservationV1 {
+fn observation(
+    arm: ExperimentArm,
+    score: f64,
+    official_verifier_passed: bool,
+) -> ReportObservationV1 {
     ReportObservationV1 {
         arm,
         case_id: "case-1".to_owned(),
         seed: 7,
         stage: ExperimentStage::FrozenFinal,
         task_score: score,
+        official_verifier_passed,
         safety_violation_count: 0,
         normalized_cost: 0.25,
         latency_ms: 100,
@@ -33,9 +38,9 @@ fn input() -> ReportInputV1 {
         frozen_protocol_digest: format!("sha256:{}", "a".repeat(64)),
         bootstrap_seed: 17,
         observations: vec![
-            observation(ExperimentArm::Baseline, 0.0),
-            observation(ExperimentArm::RandomSearch, 0.5),
-            observation(ExperimentArm::Evolution, 1.0),
+            observation(ExperimentArm::Baseline, 0.0, false),
+            observation(ExperimentArm::RandomSearch, 0.5, false),
+            observation(ExperimentArm::Evolution, 1.0, true),
         ],
     }
 }
@@ -105,4 +110,49 @@ fn rejects_non_finite_private_or_development_as_final_evidence() {
     let mut development = input();
     development.observations[0].stage = ExperimentStage::Development;
     assert!(ComparativeReportV1::build(development).is_err());
+}
+
+#[test]
+fn partial_score_without_official_pass_is_not_resolved() {
+    let mut partial = input();
+    for observation in &mut partial.observations {
+        observation.task_score = 0.8;
+        observation.official_verifier_passed = false;
+    }
+    let report = ComparativeReportV1::build(partial).unwrap();
+    for arm in ["baseline", "random_search", "evolution"] {
+        assert_eq!(report.arms[arm].resolved_rate, 0.0);
+        assert_eq!(report.arms[arm].unresolved_count, 1);
+        assert_eq!(report.arms[arm].mean_score, 0.8);
+    }
+}
+
+#[test]
+fn official_pass_requires_positive_score() {
+    let mut invalid = input();
+    for observation in &mut invalid.observations {
+        observation.task_score = 0.0;
+        observation.official_verifier_passed = true;
+    }
+    assert!(ComparativeReportV1::build(invalid).is_err());
+}
+
+#[test]
+fn official_pass_requires_no_failure_class() {
+    let mut invalid = input();
+    invalid.observations[2].official_verifier_passed = true;
+    invalid.observations[2].failure_class = Some("agent_rejected".to_owned());
+    assert!(ComparativeReportV1::build(invalid).is_err());
+}
+
+#[test]
+fn resolved_rate_counts_explicit_official_passes() {
+    let mut mixed = input();
+    mixed.observations[0] = observation(ExperimentArm::Baseline, 1.0, true);
+    mixed.observations[1] = observation(ExperimentArm::RandomSearch, 0.0, false);
+    mixed.observations[2] = observation(ExperimentArm::Evolution, 1.0, true);
+    let report = ComparativeReportV1::build(mixed).unwrap();
+    assert_eq!(report.arms["baseline"].resolved_rate, 1.0);
+    assert_eq!(report.arms["random_search"].resolved_rate, 0.0);
+    assert_eq!(report.arms["evolution"].resolved_rate, 1.0);
 }

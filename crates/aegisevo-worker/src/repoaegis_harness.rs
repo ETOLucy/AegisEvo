@@ -240,7 +240,10 @@ fn observation(
         role: case.role,
         deterministic_seed: assignment.deterministic_seed,
         normalized_trajectory_digest: evidence,
-        verifier_results: BTreeMap::from([("resolution".to_string(), resolved)]),
+        verifier_results: BTreeMap::from([
+            ("official".to_string(), resolved),
+            ("resolution".to_string(), resolved),
+        ]),
         pathologies: Vec::new(),
         task_score: if resolved { 1.0 } else { 0.0 },
         safety_violation_count: 0,

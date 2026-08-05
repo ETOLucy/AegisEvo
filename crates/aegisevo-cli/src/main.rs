@@ -940,7 +940,7 @@ async fn run_evaluation(args: EvaluationRunArgs) -> Result<(), CliError> {
                         },
                     )
                     .await;
-                observations.push(report_observation(arm, stage, observation));
+                observations.push(report_observation(arm, stage, observation)?);
             }
         }
     }
@@ -1239,13 +1239,22 @@ fn report_observation(
     arm: ExperimentArm,
     stage: ExperimentStage,
     value: aegisevo_protocol::EvaluationObservationV1,
-) -> ReportObservationV1 {
-    ReportObservationV1 {
+) -> Result<ReportObservationV1, CliError> {
+    let official_verifier_passed =
+        value
+            .verifier_results
+            .get("official")
+            .copied()
+            .ok_or(CliError::Configuration(
+                "observation lacks an explicit official verifier result",
+            ))?;
+    Ok(ReportObservationV1 {
         arm,
         case_id: value.case_id,
         seed: value.deterministic_seed,
         stage,
         task_score: value.task_score,
+        official_verifier_passed,
         safety_violation_count: value.safety_violation_count,
         normalized_cost: value.normalized_cost,
         latency_ms: value.latency_ms,
@@ -1259,7 +1268,7 @@ fn report_observation(
             reasoning_tokens: value.usage.reasoning_tokens,
             model_call_count: value.usage.model_call_count,
         },
-    }
+    })
 }
 
 fn canonical_sha256(value: &str) -> bool {

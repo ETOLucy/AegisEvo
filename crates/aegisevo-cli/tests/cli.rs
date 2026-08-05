@@ -122,12 +122,13 @@ fn contracts_export_writes_only_the_versioned_schemas() {
 }
 
 fn report_input() -> ReportInputV1 {
-    let observation = |arm, task_score| ReportObservationV1 {
+    let observation = |arm, task_score, official_verifier_passed| ReportObservationV1 {
         arm,
         case_id: "case-1".to_owned(),
         seed: 7,
         stage: ExperimentStage::FrozenFinal,
         task_score,
+        official_verifier_passed,
         safety_violation_count: 0,
         normalized_cost: 0.1,
         latency_ms: 10,
@@ -148,9 +149,9 @@ fn report_input() -> ReportInputV1 {
         frozen_protocol_digest: format!("sha256:{}", "a".repeat(64)),
         bootstrap_seed: 17,
         observations: vec![
-            observation(ExperimentArm::Baseline, 0.0),
-            observation(ExperimentArm::RandomSearch, 0.5),
-            observation(ExperimentArm::Evolution, 1.0),
+            observation(ExperimentArm::Baseline, 0.0, false),
+            observation(ExperimentArm::RandomSearch, 0.5, false),
+            observation(ExperimentArm::Evolution, 1.0, true),
         ],
     }
 }
