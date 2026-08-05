@@ -18,7 +18,7 @@ search CLI, hidden-validation, and documentation changes.
 | Candidate identity and structured mutation are canonical and allowlisted | `aegisevo-domain` canonical/genome/patch modules | canonical and patch tests | deterministic demo | **Proven** contract |
 | Lineage, archive, safety veto, statistics, and promotion state machines exist | domain lineage/archive/statistics/promotion modules | focused domain tests | deterministic demo | **Proven** pure-domain contracts; **Fixture only** as improvement evidence |
 | PostgreSQL persistence, tenancy, fencing, receipts, audit, and outbox exist | storage/control/API crates and migrations | portable plus feature-gated integration tests | **Proven** 2026-08-05: fresh PostgreSQL 17 integration (durable_flow, migrations, promotion_flow, api_flow) plus `aegisevo durable-demo` evidence | **Proven** contract |
-| Search, report, gate, and durable promotion use one content-addressed evidence set | components exist separately | component tests | none end to end | **Missing** orchestration binding |
+| Search, report, gate, and durable promotion use one content-addressed evidence set | `EvidenceChainV1` + `evaluation evidence-chain` bind canonical digests of search evidence, report, gate decision, and promotion record into one chain record | domain tests (5) + CLI tests (2) | container-run `cargo test` 2026-08-06 | **Proven** binding contract; end-to-end live promotion remains external |
 
 ## RepoAegis Target Boundary
 

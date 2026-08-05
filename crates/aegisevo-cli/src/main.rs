@@ -16,10 +16,10 @@ use aegisevo_control::{
     PrincipalId, RequestDigest, Role, RouteId, TenantId, TokenFingerprint, WorkerId,
 };
 use aegisevo_domain::{
-    BaselineQualificationV1, CandidateGenomeV1, ComparativeReportV1, DomainError, ExperimentArm,
-    ExperimentBudget, ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1, FrozenRunV1,
-    ReportInputV1, ReportObservationV1, ReportUsageV1, SearchPoolInputV1, candidate_id,
-    canonical_json, prepare_search_pool, run_fixture_experiment,
+    BaselineQualificationV1, CandidateGenomeV1, ComparativeReportV1, DomainError, EvidenceChainV1,
+    ExperimentArm, ExperimentBudget, ExperimentStage, FrozenProtocolInputV1, FrozenProtocolV1,
+    FrozenRunV1, ReportInputV1, ReportObservationV1, ReportUsageV1, SearchPoolInputV1,
+    candidate_id, canonical_json, prepare_search_pool, run_fixture_experiment,
 };
 use aegisevo_protocol::{BenchmarkCaseV1, EvaluationCaseRoleV1, ProtocolError, export_contracts};
 use aegisevo_storage::{PgStore, StorageError};
@@ -162,6 +162,7 @@ enum EvaluationCommand {
     Run(Box<EvaluationRunArgs>),
     Search(Box<EvaluationSearchArgs>),
     BaselineQualify(Box<EvaluationBaselineQualifyArgs>),
+    EvidenceChain(Box<EvaluationEvidenceChainArgs>),
     PrepareFreeze(Box<EvaluationPrepareFreezeArgs>),
     Freeze(EvaluationFreezeArgs),
 }
@@ -256,6 +257,24 @@ struct EvaluationBaselineQualifyArgs {
     max_output_tokens: u32,
     #[arg(long)]
     time_limit_ms: u64,
+    #[arg(long)]
+    output: PathBuf,
+    #[arg(long)]
+    force: bool,
+}
+
+#[derive(Debug, Args)]
+struct EvaluationEvidenceChainArgs {
+    #[arg(long)]
+    experiment_id: String,
+    #[arg(long)]
+    search_evidence: PathBuf,
+    #[arg(long)]
+    report: PathBuf,
+    #[arg(long)]
+    gate_decision: PathBuf,
+    #[arg(long)]
+    promotion_record: PathBuf,
     #[arg(long)]
     output: PathBuf,
     #[arg(long)]
@@ -450,6 +469,9 @@ async fn run(cli: Cli) -> Result<(), CliError> {
         Command::Evaluation {
             command: EvaluationCommand::BaselineQualify(args),
         } => run_baseline_qualify(*args).await,
+        Command::Evaluation {
+            command: EvaluationCommand::EvidenceChain(args),
+        } => run_evidence_chain(*args),
         Command::Evaluation {
             command: EvaluationCommand::Freeze(args),
         } => run_freeze(args),
@@ -898,6 +920,22 @@ fn benchmark_case(case: &BenchmarkCaseV1) -> BenchmarkCase {
     }
 }
 
+fn run_evidence_chain(args: EvaluationEvidenceChainArgs) -> Result<(), CliError> {
+    let search = read_json::<serde_json::Value>(&args.search_evidence)?;
+    let report = read_json::<serde_json::Value>(&args.report)?;
+    let gate = read_json::<serde_json::Value>(&args.gate_decision)?;
+    let promotion = read_json::<serde_json::Value>(&args.promotion_record)?;
+    let chain = EvidenceChainV1::new(
+        &args.experiment_id,
+        &digest_canonical(&search)?,
+        &digest_canonical(&report)?,
+        &digest_canonical(&gate)?,
+        &digest_canonical(&promotion)?,
+    )?;
+    let mut bytes = serde_json::to_vec_pretty(&chain)?;
+    bytes.push(b'\n');
+    write_output(&args.output, &bytes, args.force)
+}
 async fn run_baseline_qualify(args: EvaluationBaselineQualifyArgs) -> Result<(), CliError> {
     validate_qualification_args(&args)?;
     let all_cases = read_json::<Vec<BenchmarkCaseV1>>(&args.manifest)?;

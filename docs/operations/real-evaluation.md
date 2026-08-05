@@ -287,6 +287,25 @@ non-infrastructure observation. A partial score without an official pass is not 
 observation that claims an official pass with a zero score or a failure class is rejected as
 ambiguous before statistics are computed.
 
+## Bind The Evidence Chain
+
+After a report is generated and before any promotion gate is approved, bind the search evidence,
+report, gate decision, and promotion record into one content-addressed chain so every downstream
+stage can be audited against the exact inputs that produced it:
+
+```powershell
+cargo run -p aegisevo-cli -- evaluation evidence-chain --experiment-id development-001 `
+  --search-evidence eval-root/evidence/search.json `
+  --report eval-root/evidence/development-comparison.json `
+  --gate-decision eval-root/evidence/gate-decision.json `
+  --promotion-record eval-root/evidence/promotion-record.json `
+  --output eval-root/evidence/evidence-chain.json
+```
+
+The chain record stores the canonical SHA-256 digest of each component and a `chain_digest` that
+identifies the whole set. A changed search evidence, report, gate decision, or promotion record
+produces a different chain digest, so a promotion approval can always be traced back to the exact
+evidence set that authorized it.
 ## Failure And Rerun Rules
 
 - `evaluation_timeout`, budget exhaustion, tool misuse, and model failures are observed outcomes;

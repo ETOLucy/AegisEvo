@@ -636,3 +636,85 @@ fn evaluation_baseline_qualify_rejects_manifest_below_claim_floor() {
         .failure()
         .stderr(predicates::str::contains("manifest case count is invalid"));
 }
+
+#[test]
+fn evaluation_help_lists_evidence_chain() {
+    command()
+        .args(["evaluation", "--help"])
+        .assert()
+        .success()
+        .stdout(predicates::str::contains("evidence-chain"));
+}
+
+#[test]
+fn evidence_chain_writes_a_deterministic_content_addressed_record() {
+    let directory = tempfile::tempdir().unwrap();
+    let write = |name: &str, value: serde_json::Value| {
+        let path = directory.path().join(name);
+        fs::write(&path, serde_json::to_vec(&value).unwrap()).unwrap();
+        path
+    };
+    let search = write("search.json", serde_json::json!({"evaluations": [1, 2]}));
+    let report = write("report.json", serde_json::json!({"resolved_rate": 0.5}));
+    let gate = write("gate.json", serde_json::json!({"decision": "promote"}));
+    let promotion = write("promotion.json", serde_json::json!({"status": "canary"}));
+    let output = directory.path().join("chain.json");
+
+    command()
+        .env_clear()
+        .env("OPENAI_MODEL", "fixture-model")
+        .env("OPENAI_MODEL_VERSION", "fixture-version")
+        .args([
+            "evaluation",
+            "evidence-chain",
+            "--experiment-id",
+            "development-001",
+        ])
+        .arg("--search-evidence")
+        .arg(&search)
+        .arg("--report")
+        .arg(&report)
+        .arg("--gate-decision")
+        .arg(&gate)
+        .arg("--promotion-record")
+        .arg(&promotion)
+        .arg("--output")
+        .arg(&output)
+        .assert()
+        .success();
+
+    let parsed = assert_json_report(&output);
+    assert_eq!(parsed["schema_version"], "evidence-chain/v1");
+    assert_eq!(parsed["experiment_id"], "development-001");
+    let chain_digest = parsed["chain_digest"].as_str().unwrap();
+    assert!(chain_digest.starts_with("sha256:"));
+    assert_eq!(chain_digest.len(), "sha256:".len() + 64);
+
+    let second_output = directory.path().join("chain-2.json");
+    command()
+        .env_clear()
+        .env("OPENAI_MODEL", "fixture-model")
+        .env("OPENAI_MODEL_VERSION", "fixture-version")
+        .args([
+            "evaluation",
+            "evidence-chain",
+            "--experiment-id",
+            "development-001",
+        ])
+        .arg("--search-evidence")
+        .arg(&search)
+        .arg("--report")
+        .arg(&report)
+        .arg("--gate-decision")
+        .arg(&gate)
+        .arg("--promotion-record")
+        .arg(&promotion)
+        .arg("--output")
+        .arg(&second_output)
+        .assert()
+        .success();
+    assert_eq!(
+        fs::read(&output).unwrap(),
+        fs::read(&second_output).unwrap()
+    );
+}
