@@ -135,7 +135,8 @@ def test_readme_identity_metrics_and_limitations_match_evidence() -> None:
     evidence = json.loads(EVIDENCE.read_text(encoding="utf-8"))
     readme = README.read_text(encoding="utf-8")
 
-    assert readme.startswith("# AegisEvo\n")
+    assert '<h1 align="center">AegisEvo</h1>' in readme
+    assert readme.strip().startswith("<p align=\"center\">")
     assert FULL_NAME in readme
     assert DESCRIPTION in readme
     assert f"{evidence['candidate_count']} candidates" in readme

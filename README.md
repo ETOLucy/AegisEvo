@@ -1,17 +1,25 @@
-# AegisEvo
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/brand/aegisevo-lockup-dark.svg">
+    <img src="docs/brand/aegisevo-lockup.svg" width="480" alt="AegisEvo paired-wing seed logo and wordmark">
+  </picture>
+</p>
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/aegisevo-lockup-dark.svg">
-  <img src="docs/brand/aegisevo-lockup.svg" width="560" alt="AegisEvo paired-wing seed logo and wordmark">
-</picture>
+<h1 align="center">AegisEvo</h1>
 
-[![CI](https://github.com/ETOLucy/AegisEvo/actions/workflows/ci.yml/badge.svg)](https://github.com/ETOLucy/AegisEvo/actions/workflows/ci.yml)
-[![Rust 1.97](https://img.shields.io/badge/rust-1.97-245dcc.svg)](https://www.rust-lang.org/)
-[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-177245.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/ETOLucy/AegisEvo/actions/workflows/ci.yml"><img src="https://github.com/ETOLucy/AegisEvo/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/rust-1.97-245dcc.svg" alt="Rust 1.97"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-177245.svg" alt="License: Apache-2.0"></a>
+</p>
 
-**AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators**
+<p align="center">
+  <strong>AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators</strong>
+</p>
 
-A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
+<p align="center">
+  A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
+</p>
 
 ## Phase 1B
 
