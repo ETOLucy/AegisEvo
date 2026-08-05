@@ -9,6 +9,7 @@ mod openai_gateway;
 mod process_sandbox;
 mod redaction;
 mod repoaegis_adapter;
+mod repoaegis_harness;
 mod repository_sandbox;
 mod runner;
 mod sandbox;
@@ -30,6 +31,7 @@ pub use repoaegis_adapter::{
     CreateTaskRequest, HttpRepoAegisAdapter, IssueRequest, RepoAegisAdapter, RepoAegisError,
     RepoAegisTask,
 };
+pub use repoaegis_harness::{RepoAegisHarnessAssignment, RepoAegisHarnessRunner};
 pub use repository_sandbox::RepositorySandbox;
 pub use runner::{EvaluationEngine, WorkerOutcome, WorkerRunner};
 pub use sandbox::{SandboxCommand, SandboxError, SandboxOutput, SandboxRunner, SandboxTool};

@@ -67,6 +67,7 @@ pub trait RepoAegisAdapter: Send + Sync {
     ) -> Result<RepoAegisTask, RepoAegisError>;
 }
 
+#[derive(Clone)]
 pub struct HttpRepoAegisAdapter {
     base_url: String,
     client: Client,
