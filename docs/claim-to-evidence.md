@@ -77,6 +77,9 @@ search CLI, hidden-validation, and documentation changes.
 | Local SemVer, changelog, annotated tag proposal, release notes, and compatibility matrix are ready | package is `0.1.0`; no final release bundle | none | none | **Missing** |
 | Remote metadata, tags, and Release are updated | intentionally not authorized unattended | none | none | **Blocked by user approval after local proposal** |
 
+Data strategy, required inventory, and pollution limits are recorded in
+[docs/operations/benchmark-data.md](operations/benchmark-data.md).
+
 ## Completion Rule
 
 AegisEvo is not interview-ready until reasonable **Partial** and **Missing** items have code, tests,

@@ -20,7 +20,9 @@ working end-to-end path.
 
 Use Rust 1.97.1, Python 3.12, Git, Cargo, and ripgrep. Run a manifest only on its declared platform.
 The operator supplies genuine benchmark exports and immutable local source checkouts; this process
-does not download benchmark repositories.
+does not download benchmark repositories. The required inventory, the chosen public-benchmark
+strategy (arms A + B), and the pollution declaration are recorded in
+[docs/operations/benchmark-data.md](benchmark-data.md).
 
 ```text
 eval-root/
