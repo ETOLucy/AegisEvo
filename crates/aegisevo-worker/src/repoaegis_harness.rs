@@ -23,6 +23,14 @@ pub struct RepoAegisHarnessAssignment {
     pub candidate_id: String,
     pub case: BenchmarkCaseV1,
     pub deterministic_seed: u64,
+    /// Optional human-written issue title. Falls back to the case id.
+    pub issue_title: Option<String>,
+    /// Optional human-written issue body. Falls back to a placeholder.
+    ///
+    /// A precise body matters: a vague body ("Automated benchmark case ...")
+    /// made the agent invent multi-file plans against non-existent paths,
+    /// which repeatedly failed patch application and timed out the run.
+    pub issue_body: Option<String>,
 }
 
 /// Harness that drives the real RepoAegis runtime through the versioned
@@ -57,7 +65,13 @@ impl<A: RepoAegisAdapter> RepoAegisHarnessRunner<A> {
             token,
             evaluator_digest: evaluator_digest.into(),
             poll_interval: Duration::from_secs(2),
-            max_polls: 120,
+            // A real RepoAegis task performs several model calls and a container
+            // verification (venv + dependency install + tests), which routinely
+            // takes several minutes. 240 seconds was too short and produced
+            // `evaluation_timeout` while the task was still legitimately running;
+            // 900 polls at a 2s interval leaves a 30 minute window for the full
+            // lifecycle including bounded review-requested-change iterations.
+            max_polls: 900,
             assignments: Arc::new(RwLock::new(BTreeMap::new())),
         }
     }
@@ -97,8 +111,14 @@ impl<A: RepoAegisAdapter> RepoAegisHarnessRunner<A> {
             commit_sha: commit_sha.to_string(),
             base_branch: self.base_branch.clone(),
             issue: IssueRequest {
-                title: case.case_id.clone(),
-                body: format!("Automated benchmark case {}", case.case_id),
+                title: assignment
+                    .issue_title
+                    .clone()
+                    .unwrap_or_else(|| case.case_id.clone()),
+                body: assignment
+                    .issue_body
+                    .clone()
+                    .unwrap_or_else(|| format!("Automated benchmark case {}", case.case_id)),
                 number: source.pull_number,
             },
         };

@@ -20,13 +20,8 @@ README = REPOSITORY_ROOT / "README.md"
 ARCHITECTURE = REPOSITORY_ROOT / "docs" / "architecture.md"
 REAL_EVALUATION = REPOSITORY_ROOT / "docs" / "operations" / "real-evaluation.md"
 EVIDENCE = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
-SPECIFICATION = (
-    REPOSITORY_ROOT
-    / "docs"
-    / "superpowers"
-    / "specs"
-    / "2026-07-31-phase-1-evolution-kernel-design.md"
-)
+THREAT_MODEL = REPOSITORY_ROOT / "docs" / "threat-model.md"
+README_ZH = REPOSITORY_ROOT / "README.zh-CN.md"
 CHECK_DOCS = REPOSITORY_ROOT / "scripts" / "check_docs.py"
 CI_WORKFLOW = REPOSITORY_ROOT / ".github" / "workflows" / "ci.yml"
 API_FLOW_TEST = REPOSITORY_ROOT / "crates" / "aegisevo-api" / "tests" / "api_flow.rs"
@@ -176,7 +171,7 @@ def test_architecture_matches_implemented_workspace_and_ownership_boundary() -> 
 
 
 def test_relative_markdown_links_resolve() -> None:
-    markdown_files = [README, ARCHITECTURE, SPECIFICATION]
+    markdown_files = [README, README_ZH, ARCHITECTURE, REAL_EVALUATION, THREAT_MODEL]
     link_pattern = re.compile(r"\[[^\]]+\]\(([^)]+)\)")
     missing: list[str] = []
 

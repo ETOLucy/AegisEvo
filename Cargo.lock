@@ -120,6 +120,7 @@ dependencies = [
  "aegisevo-storage",
  "async-trait",
  "axum",
+ "hex",
  "reqwest",
  "secrecy",
  "serde",

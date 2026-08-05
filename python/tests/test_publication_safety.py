@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import pytest
@@ -7,7 +8,8 @@ from scripts.check_docs import scan_paths, scan_publication_tree
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 THREAT_MODEL = REPOSITORY_ROOT / "docs" / "threat-model.md"
-RELEASE_REPORT = REPOSITORY_ROOT / "docs" / "phase-1a-release-report.md"
+PHASE_1A_EVIDENCE = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
+PHASE_1B_EVIDENCE = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1b-durable-demo.json"
 
 
 def test_publication_tree_has_no_private_material() -> None:
@@ -126,7 +128,8 @@ def test_ci_and_gitignore_gate_dependency_and_dump_risks() -> None:
 
 def test_security_documents_are_evidence_backed() -> None:
     threat_model = THREAT_MODEL.read_text(encoding="utf-8")
-    release_report = RELEASE_REPORT.read_text(encoding="utf-8")
+    phase_1a = json.loads(PHASE_1A_EVIDENCE.read_text(encoding="utf-8"))
+    phase_1b = json.loads(PHASE_1B_EVIDENCE.read_text(encoding="utf-8"))
 
     for heading in [
         "## Executive summary",
@@ -143,8 +146,8 @@ def test_security_documents_are_evidence_backed() -> None:
         assert heading in threat_model
     for threat_id in ["TM-001", "TM-002", "TM-003", "TM-004", "TM-005"]:
         assert threat_id in threat_model
-    assert "61 Rust tests" in release_report
-    assert "24 Python tests" in release_report
-    assert "cargo-audit 0.22.2" in release_report
-    assert "pip-audit 2.10.1" in release_report
-    assert "not executed" in release_report
+    assert phase_1a["seed"] == 17
+    assert phase_1a["candidate_count"] == 12
+    assert phase_1a["case_count"] == 8
+    assert phase_1a["niche_count"] == 4
+    assert phase_1b["schema_version"] == "phase-1b/v1"

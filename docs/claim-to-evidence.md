@@ -25,7 +25,7 @@ search CLI, hidden-validation, and documentation changes.
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
 | AegisEvo evaluates immutable RepoAegis target packs | `TargetPackV2` imports `repoaegis-target-pack/v2` and recomputes the content-addressed digest; RepoAegis exports it via `target_pack.build_target_pack` | domain `tests/target_pack.rs` (6 tests) + RepoAegis `test_target_pack.py` (4 tests) + cross-language digest check | container-run Rust tests; Python-generated pack parsed and verified in Rust | **Verified** import/export and digest verification |
-| Harness invokes the real pinned RepoAegis runtime | `RepoAegisHarnessRunner` drives the real RepoAegis API through `RepoAegisAdapter` (create task, poll, approve, collect result) instead of a second action loop | `tests/repoaegis_harness.rs` (2 tests) + `tests/repoaegis_adapter.rs` (contract test) | container-run Rust tests (2026-08-05) | **Under validation**: adapter harness proven with fake adapter; joint end-to-end against live RepoAegis pending integration |
+| Harness invokes the real pinned RepoAegis runtime | `RepoAegisHarnessRunner` drives the real RepoAegis API through `RepoAegisAdapter` (create task, poll, approve, collect result) instead of a second action loop | `tests/repoaegis_harness.rs` (2 tests) + `tests/repoaegis_adapter.rs` (contract test) | **Verified 2026-08-06**: live joint demo (`repoaegis_demo`) drove a real RepoAegis task to `completed`; observation `resolution=true`, `task_score=1.0`, `failure=null` at `examples-output/repoaegis-live-demo.json` | **Verified** adapter-driven live joint demo |
 | RepoAegis source is not copied or read from mutable main | source is not vendored | publication checks | none | **Partial**; immutable pack/runtime checkout contract still absent |
 | Candidate mapping covers only allowed RepoAegis runtime knobs | candidate genome has broad fields | schema tests | none | **Missing** target-pack candidate mapping validation |
 
@@ -72,8 +72,8 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| README is a complete, accurate open-source entry point and links RepoAegis | current README has identity and limitations but no joint quick start or compatibility matrix | documentation tests | none | **Partial** |
-| Badges have current public data sources | no fabricated quality badge; release badge absent | none | public CI source exists | **Partial** until release preparation |
+| README is a complete, accurate open-source entry point and links RepoAegis | README.md + README.zh-CN.md with logo, CI/Rust/License badges, joint governance flow, and version compatibility matrix | documentation checks + relative-link checks | published README pair | **Verified** documentation boundary |
+| Badges have current public data sources | CI (`ETOLucy/AegisEvo` workflow), Rust 1.97, and Apache-2.0 badges point to real sources; no fabricated quality badge; release badge absent | link checks | public CI source exists | **Partial** until release preparation |
 | Local SemVer, changelog, annotated tag proposal, release notes, and compatibility matrix are ready | package is `0.1.0`; no final release bundle | none | none | **Missing** |
 | Remote metadata, tags, and Release are updated | intentionally not authorized unattended | none | none | **Blocked by user approval after local proposal** |
 

@@ -39,10 +39,16 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
         "demo-evaluator-digest",
     );
 
+    // The demo case must be a well-specified, verifiable task. A vague issue
+    // body made the agent invent multi-file plans against non-existent paths
+    // (for example BENCHMARK_GUIDE.md), which repeatedly failed patch
+    // application and eventually timed out. This case mirrors the locally
+    // verified live task: one plain-text paragraph at docs/usage.md, with
+    // acceptance criteria the agent can satisfy deterministically.
     let case = BenchmarkCaseV1 {
         schema_version: "benchmark-case/v1".to_string(),
         benchmark_id: "joint-live-demo".to_string(),
-        case_id: "usage-guide".to_string(),
+        case_id: "add-usage-guide".to_string(),
         role: EvaluationCaseRoleV1::Development,
         source: BenchmarkSourceV1 {
             organization: "ETOLucy".to_string(),
@@ -86,6 +92,11 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 candidate_id: candidate_id.clone(),
                 case,
                 deterministic_seed: 17,
+                issue_title: Some("Add a usage guide document".to_string()),
+                issue_body: Some(
+                    "Create docs/usage.md with a short usage summary for RepoAegis (one paragraph, plain text)."
+                        .to_string(),
+                ),
             },
         )
         .await

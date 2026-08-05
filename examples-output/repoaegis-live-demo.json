@@ -6,19 +6,19 @@
   "candidate_id": "cand_live_demo",
   "evaluator_id": "repoaegis-runtime-adapter",
   "evaluator_digest": "demo-evaluator-digest",
-  "case_id": "usage-guide",
+  "case_id": "add-usage-guide",
   "role": "development",
   "deterministic_seed": 17,
-  "normalized_trajectory_digest": "4963487977c4c98fb7bc687b55990859074fd66a2b7fcda60d6be52a000bf3b2",
+  "normalized_trajectory_digest": "f3544c41465e11e2eb67c7102e75a0a4d865148b474bb790b4d55d66479b6f73",
   "verifier_results": {
-    "resolution": false
+    "resolution": true
   },
   "pathologies": [],
-  "task_score": 0.0,
+  "task_score": 1.0,
   "safety_violation_count": 0,
-  "capability_coverage": 0.0,
+  "capability_coverage": 1.0,
   "normalized_cost": 0.0,
-  "latency_ms": 241419,
+  "latency_ms": 151107,
   "model_name": "repoaegis-runtime",
   "usage": {
     "input_tokens": 0,
@@ -28,15 +28,12 @@
     "model_call_count": 0
   },
   "estimated_cost": 0.0,
-  "failure": {
-    "class": "evaluation_timeout",
-    "retryable": true
-  },
+  "failure": null,
   "environment_fingerprint": {
     "adapter": "repoaegis-http-v1",
     "repo_id": "RepoAegis"
   },
-  "started_at_workflow_ms": 1785929699126,
-  "completed_at_workflow_ms": 1785929940545,
+  "started_at_workflow_ms": 1785947371382,
+  "completed_at_workflow_ms": 1785947522489,
   "worker_version": "repoaegis-harness/v1"
 }

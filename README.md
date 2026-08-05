@@ -5,6 +5,10 @@
   <img src="docs/brand/aegisevo-lockup.svg" width="560" alt="AegisEvo paired-wing seed logo and wordmark">
 </picture>
 
+[![CI](https://github.com/ETOLucy/AegisEvo/actions/workflows/ci.yml/badge.svg)](https://github.com/ETOLucy/AegisEvo/actions/workflows/ci.yml)
+[![Rust 1.97](https://img.shields.io/badge/rust-1.97-245dcc.svg)](https://www.rust-lang.org/)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-177245.svg)](LICENSE)
+
 **AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators**
 
 A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
@@ -110,6 +114,44 @@ repository does not contain hidden or sealed test payloads.
 - **Phase 3:** optional Agentic RL, model-weight adapters, GPU scheduling, and transfer studies.
 
 These roadmap items are not implemented in Phase 1B.
+
+## Joint Governance Flow With RepoAegis
+
+AegisEvo and RepoAegis form one governed pipeline. RepoAegis is the repository-maintenance control
+plane; AegisEvo is its search, evaluation, and promotion platform. AegisEvo never maintains a second
+coding agent ? it drives the pinned RepoAegis runtime through a versioned, content-addressed target
+pack.
+
+```mermaid
+flowchart LR
+    RA[RepoAegis runtime] -->|exports immutable| TP[Target pack / v2]
+    TP --> AE[AegisEvo search + evaluation]
+    AE -->|equal-budget candidate runs| RA
+    RA -->|resolution + evidence| AE
+    AE -->|aggregate + gates| Report[Report]
+    Report -->|human approval| Promotion[Controlled Promotion]
+```
+
+- **RepoAegis** executes real repository tasks: materialize the pinned commit -> plan -> approve ->
+  patch -> container verification -> review -> commit/push -> draft PR.
+- **Target pack** freezes the RepoAegis commit, runtime contract, candidate mapping, baseline
+  genome, images, evaluator, benchmark, tools, and policy digests (`repoaegis-target-pack/v2`).
+- **AegisEvo** consumes the target pack through the versioned `repoaegis-http-v1` adapter, runs
+  equal-budget baseline / random / evolution search, and reports resolution, safety, cost, and
+  latency evidence (`evaluation-observation/v1`).
+- **Controlled promotion** requires absolute quality, statistical significance, zero safety
+  regression, budget compliance, and human approval. A new RepoAegis release creates a new target
+  pack instead of overwriting the previous one.
+
+### Version Compatibility
+
+| RepoAegis | Target pack | AegisEvo | Contract |
+|---|---|---|---|
+| `0.1.0` (current main) | `repoaegis-target-pack/v2` (`repoaegis-v2`) | `0.1.0` (current main) | `repoaegis-http-v1` adapter + `evaluation-observation/v1` |
+
+Cross-language digest checks and the live joint demo (AegisEvo drives a real RepoAegis task to
+`completed` with `resolution=true`) verify this compatibility. See
+[RepoAegis](https://github.com/ETOLucy/RepoAegis) for the control plane.
 
 ## Security And License
 

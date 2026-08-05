@@ -127,6 +127,8 @@ async fn adapter_harness_runs_case_to_completed_observation() {
                 candidate_id: job.candidate_id.clone(),
                 case: case(),
                 deterministic_seed: 17,
+                issue_title: None,
+                issue_body: None,
             },
         )
         .await
@@ -165,6 +167,8 @@ async fn adapter_harness_reports_creation_failure() {
                 candidate_id: job.candidate_id.clone(),
                 case: case(),
                 deterministic_seed: 17,
+                issue_title: None,
+                issue_body: None,
             },
         )
         .await
