@@ -24,8 +24,8 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| AegisEvo evaluates immutable RepoAegis target packs | target descriptor fields exist in genomes | canonical tests | no target pack | **Missing** versioned target-pack import and digest verification |
-| Harness invokes the real pinned RepoAegis runtime | current Harness implements its own action protocol and code-edit loop | Harness fake tests | no joint run | **Missing**; current design is a second coding agent and must be replaced |
+| AegisEvo evaluates immutable RepoAegis target packs | `TargetPackV2` imports `repoaegis-target-pack/v2` and recomputes the content-addressed digest; RepoAegis exports it via `target_pack.build_target_pack` | domain `tests/target_pack.rs` (6 tests) + RepoAegis `test_target_pack.py` (4 tests) + cross-language digest check | container-run Rust tests; Python-generated pack parsed and verified in Rust | **Verified** import/export and digest verification |
+| Harness invokes the real pinned RepoAegis runtime | `RepoAegisHarnessRunner` drives the real RepoAegis API through `RepoAegisAdapter` (create task, poll, approve, collect result) instead of a second action loop | `tests/repoaegis_harness.rs` (2 tests) + `tests/repoaegis_adapter.rs` (contract test) | container-run Rust tests (2026-08-05) | **Under validation**: adapter harness proven with fake adapter; joint end-to-end against live RepoAegis pending integration |
 | RepoAegis source is not copied or read from mutable main | source is not vendored | publication checks | none | **Partial**; immutable pack/runtime checkout contract still absent |
 | Candidate mapping covers only allowed RepoAegis runtime knobs | candidate genome has broad fields | schema tests | none | **Missing** target-pack candidate mapping validation |
 
