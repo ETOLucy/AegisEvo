@@ -22,6 +22,8 @@ pub struct RepoAegisTask {
     #[serde(default)]
     pub changed_files: Vec<String>,
     #[serde(default)]
+    pub allowed_tools: Vec<String>,
+    #[serde(default)]
     pub pr_draft_title: Option<String>,
 }
 

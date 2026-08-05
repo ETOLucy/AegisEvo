@@ -144,7 +144,7 @@ impl<A: RepoAegisAdapter> RepoAegisHarnessRunner<A> {
                                 &task.task_id,
                                 &plan_hash,
                                 commit_sha,
-                                &[],
+                                &task.allowed_tools,
                                 self.token.expose_secret(),
                             )
                             .await

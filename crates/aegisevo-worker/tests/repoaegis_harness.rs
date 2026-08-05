@@ -28,6 +28,7 @@ impl RepoAegisAdapter for FakeAdapter {
             status: "pending".to_string(),
             plan_hash: Some("a".repeat(64)),
             changed_files: Vec::new(),
+            allowed_tools: vec!["repo_read".to_string()],
             pr_draft_title: None,
         })
     }
@@ -42,6 +43,7 @@ impl RepoAegisAdapter for FakeAdapter {
             status: "completed".to_string(),
             plan_hash: Some("a".repeat(64)),
             changed_files: vec!["docs/usage.md".to_string()],
+            allowed_tools: vec!["repo_read".to_string()],
             pr_draft_title: Some("docs: add usage guide".to_string()),
         })
     }
@@ -59,6 +61,7 @@ impl RepoAegisAdapter for FakeAdapter {
             status: "completed".to_string(),
             plan_hash: Some("a".repeat(64)),
             changed_files: vec!["docs/usage.md".to_string()],
+            allowed_tools: vec!["repo_read".to_string()],
             pr_draft_title: Some("docs: add usage guide".to_string()),
         })
     }
