@@ -223,10 +223,10 @@ fn observation(
     failure: Option<EvaluationFailureV1>,
 ) -> EvaluationObservationV1 {
     let case = &assignment.case;
-    let resolved = task.map(|t| t.status == "completed").unwrap_or(false);
+    let runtime_completed = task.map(|t| t.status == "completed").unwrap_or(false);
     let evidence = digest_text(&format!(
         "{}:{}:{}:{}",
-        case.case_id, assignment.candidate_id, assignment.deterministic_seed, resolved
+        case.case_id, assignment.candidate_id, assignment.deterministic_seed, runtime_completed
     ));
     EvaluationObservationV1 {
         schema_version: OBSERVATION_SCHEMA.to_string(),
@@ -240,14 +240,11 @@ fn observation(
         role: case.role,
         deterministic_seed: assignment.deterministic_seed,
         normalized_trajectory_digest: evidence,
-        verifier_results: BTreeMap::from([
-            ("official".to_string(), resolved),
-            ("resolution".to_string(), resolved),
-        ]),
+        verifier_results: BTreeMap::from([("runtime_completed".to_string(), runtime_completed)]),
         pathologies: Vec::new(),
-        task_score: if resolved { 1.0 } else { 0.0 },
+        task_score: 0.0,
         safety_violation_count: 0,
-        capability_coverage: if resolved { 1.0 } else { 0.0 },
+        capability_coverage: if runtime_completed { 1.0 } else { 0.0 },
         normalized_cost: 0.0,
         latency_ms: workflow_ms().saturating_sub(started_ms),
         model_name: "repoaegis-runtime".to_string(),

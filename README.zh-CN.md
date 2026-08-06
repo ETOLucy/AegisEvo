@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-lockup-dark.svg">
-    <img src="docs/aegisevo-lockup.svg" width="480" alt="AegisEvo paired-wing seed logo and wordmark">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-mark-reversed.svg">
+    <img src="docs/aegisevo-mark.svg" width="112" alt="AegisEvo 双翼种子图形标志">
   </picture>
 </p>
 
@@ -14,11 +14,7 @@
 </p>
 
 <p align="center">
-  <strong>AegisEvo：面向 Agent Harness、技能与评测器的受治理共同进化平台</strong>
-</p>
-
-<p align="center">
-  一个受治理的平台：通过沙箱化、基准门禁的搜索，进化 agent harness、技能、代码与评测器。
+  通过沙箱化、基准门禁搜索实现受治理的 Agent 进化与评测。
 </p>
 
 ## Phase 1B
@@ -33,12 +29,15 @@
 fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、不进化评测器种群、不修改模型权重、
 也不声称生产就绪。
 
-当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、严格的本地 Multi-SWE-bench
-清单、等预算实验臂、冻结 final 访问控制与确定性对比报告。仓库没有提交真实基准分数，因为
-检出既没有足够的基准清单，也没有匹配的固定源码检出。详见
-[真实评测教程](docs/operations/real-evaluation.md)，它覆盖本地数据集布局、gold 校验、
-等预算校准与开发、自动冻结准备、结构化候选池、配对逐次减半、隐藏验证、最终授权、报告、重跑
-与隐私安全发布。
+当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、官方 SWE-bench 报告导入、
+等预算实验臂、冻结 final 访问控制与确定性对比报告。8 个 SWE-bench Verified 任务在评测前预先
+冻结，且未用于开发调参。RepoAegis 生成 4 个预测，官方 SWE-bench 4.1.0 Docker harness 判定其中
+3 个 resolved；4 个生成失败仍计入分母，因此严格结果是 **3/8（37.5%）**。正式 holdout 共记录
+387,775 个模型 token：179,328 个 cache-hit input、184,636 个 cache-miss input 和 23,811 个
+output token。
+该固定小样本不支持统计显著或自动晋升结论。详见[固定子集协议](evaluation/swebench/README.md)、
+[脱敏结果](docs/evidence/swebench/holdout-v2-summary.json)和
+[三臂大规模评测教程](docs/operations/real-evaluation.md)。
 
 ## 运行演示
 
@@ -57,6 +56,8 @@ cargo run -p aegisevo-cli -- contracts export --output generated-contracts
 
 ## 架构
 
+![AegisEvo 持久化控制面](docs/diagrams/aegisevo-control-plane.png)
+
 Phase 1A 把 Rust 决策内核与 Python 评测器契约分离：
 
 - `aegisevo-domain` 拥有候选身份、结构化补丁、lineage、归档准入、统计、晋升与确定性实验。
@@ -68,7 +69,11 @@ Phase 1A 把 Rust 决策内核与 Python 评测器契约分离：
 - `aegisevo-worker` 拥有确定性 fixture 评测与带 fencing 租约的有界在线 harness。
 - `aegisevo_evaluator` 用严格 Pydantic 模型验证同一线上契约。
 
-所有权边界、数据流与显式未实现组件见[架构指南](docs/architecture.md)。
+所有权边界、数据流与显式未实现组件见[架构指南](docs/architecture.md)。另见
+[晋升治理图](docs/diagrams/aegisevo-promotion-governance.png)，其中串起证据、安全、预算、
+人工审批、canary、active 与 rollback 门禁。两张图均保留可编辑源文件：
+[控制面](docs/diagrams/aegisevo-control-plane.excalidraw)与
+[晋升治理](docs/diagrams/aegisevo-promotion-governance.excalidraw)。
 
 ## 可复现性证据
 
@@ -115,33 +120,27 @@ AegisEvo 与 RepoAegis 构成一条受治理的流水线。RepoAegis 是仓库�
 评测与晋升平台。AegisEvo 绝不维护第二套编码 Agent——它通过版本化、内容寻址的 target pack
 驱动固定版本的 RepoAegis 运行时。
 
-```mermaid
-flowchart LR
-    RA[RepoAegis runtime] -->|exports immutable| TP[Target pack / v2]
-    TP --> AE[AegisEvo search + evaluation]
-    AE -->|equal-budget candidate runs| RA
-    RA -->|resolution + evidence| AE
-    AE -->|aggregate + gates| Report[Report]
-    Report -->|human approval| Promotion[Controlled Promotion]
-```
+![AegisEvo 证据与晋升治理](docs/diagrams/aegisevo-promotion-governance.png)
 
 - **RepoAegis** 执行真实仓库任务：物化固定 commit -> 计划 -> 审批 -> 补丁 -> 容器验证 -> 审查 ->
   commit/push -> 草稿 PR。
-- **Target pack** 冻结 RepoAegis commit、运行时契约、候选映射、基线基因组、镜像、评测器、基准、
-  工具与策略摘要（`repoaegis-target-pack/v2`）。
+- **Target pack** 冻结 RepoAegis commit、运行时源码、镜像与策略摘要
+  （`repoaegis-target-pack/v2`）；独立的 SWE-bench 协议再绑定任务 ID、模型、编排元数据与 token
+  记账策略。
 - **AegisEvo** 通过版本化 `repoaegis-http-v1` 适配器消费 target pack，运行等预算的 baseline /
-  random / evolution 搜索，并报告 resolution、安全、成本与延迟证据（`evaluation-observation/v1`）。
+  random / evolution 搜索，并报告 resolution、安全、用量与延迟证据（`evaluation-observation/v1`）。
 - **受控晋升** 要求绝对质量、统计显著、零安全回归、预算合规与人工审批。新的 RepoAegis 发布创建
-  新的 target pack，而不是覆盖旧包。
+  新的 target pack，而不是覆盖旧包。当前面试规模子集只提供方向性证据，不触发该晋升门禁。
 
 ### 版本兼容
 
 | RepoAegis | Target pack | AegisEvo | 契约 |
 |---|---|---|---|
-| `0.1.0`（当前 main） | `repoaegis-target-pack/v2`（`repoaegis-v2`） | `0.1.0`（当前 main） | `repoaegis-http-v1` 适配器 + `evaluation-observation/v1` |
+| `978d24e`（评测版本） | `repoaegis-target-pack/v2`（`repoaegis-v2`） | `ed1f445`（评测版本） | `repoaegis-http-v1` 适配器 + `evaluation-observation/v1` |
 
-跨语言摘要校验与真实联合演示（AegisEvo 驱动真实 RepoAegis 任务到 `completed`、`resolution=true`）
-验证该兼容性。控制面见 [RepoAegis](https://github.com/ETOLucy/RepoAegis)。
+跨语言摘要校验与真实联合演示只验证运行时兼容性：AegisEvo 能驱动真实 RepoAegis 任务到
+`completed`。该历史演示不证明任务已解决；只有官方 verifier 报告可以建立 `resolved`。控制面见
+[RepoAegis](https://github.com/ETOLucy/RepoAegis)。
 
 ## 安全与许可
 

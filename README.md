@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-lockup-dark.svg">
-    <img src="docs/aegisevo-lockup.svg" width="480" alt="AegisEvo paired-wing seed logo and wordmark">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-mark-reversed.svg">
+    <img src="docs/aegisevo-mark.svg" width="112" alt="AegisEvo paired-wing seed mark">
   </picture>
 </p>
 
@@ -14,11 +14,7 @@
 </p>
 
 <p align="center">
-  <strong>AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators</strong>
-</p>
-
-<p align="center">
-  A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
+  Governed agent evolution and evaluation through sandboxed, benchmark-gated search.
 </p>
 
 ## Phase 1B
@@ -38,13 +34,15 @@ Phase 1B does not measure model-quality improvement, call a live model, evolve e
 populations, modify model weights, or claim production readiness.
 
 The current branch also contains a provider-neutral live-model gateway, a structured single-agent
-harness, strict local Multi-SWE-bench manifests, equal-budget experiment arms, frozen-final access
-controls, and deterministic comparative reporting. No real benchmark score is committed because
-the checkout has neither sufficient benchmark manifests nor matching pinned source checkouts. See the
-[detailed real-evaluation tutorial](docs/operations/real-evaluation.md), which covers local dataset
-layout, gold validation, equal-budget calibration and development, automatic freeze preparation,
-structured candidate pools, paired successive halving, hidden validation, final authorization,
-reporting, reruns, and privacy-safe publication.
+harness, official SWE-bench report import, equal-budget experiment arms, frozen-final access
+controls, and deterministic comparative reporting. Eight SWE-bench Verified tasks were frozen
+before evaluation and kept out of development. RepoAegis generated 4 predictions; the official
+SWE-bench 4.1.0 Docker harness resolved 3 of them. Generation failures remain in the denominator,
+so the strict result is **3/8 (37.5%)**. The formal holdout recorded 387,775 model tokens: 179,328
+cache-hit input, 184,636 cache-miss input, and 23,811 output. This small fixed subset supports neither statistical-significance nor
+automatic-promotion claims. See the [fixed-subset protocol](evaluation/swebench/README.md), the
+[redacted result](docs/evidence/swebench/holdout-v2-summary.json), and the
+[larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
 
 ## Run The Demo
 
@@ -64,6 +62,8 @@ cargo run -p aegisevo-cli -- contracts export --output generated-contracts
 
 ## Architecture
 
+![AegisEvo durable control plane](docs/diagrams/aegisevo-control-plane.png)
+
 Phase 1A separates the Rust decision kernel from the Python evaluator contract:
 
 - `aegisevo-domain` owns candidate identity, structured patches, lineage, archive admission,
@@ -78,7 +78,11 @@ Phase 1A separates the Rust decision kernel from the Python evaluator contract:
 - `aegisevo_evaluator` validates the same wire contract with strict Pydantic models.
 
 See [the architecture guide](docs/architecture.md) for ownership boundaries, data flow, and
-explicitly unimplemented components.
+explicitly unimplemented components. The separate
+[promotion-governance diagram](docs/diagrams/aegisevo-promotion-governance.png) traces the
+evidence, safety, budget, approval, canary, active, and rollback gates. Editable sources are
+checked in for both the [control-plane](docs/diagrams/aegisevo-control-plane.excalidraw) and
+[promotion](docs/diagrams/aegisevo-promotion-governance.excalidraw) views.
 
 ## Reproducibility Evidence
 
@@ -127,38 +131,33 @@ These roadmap items are not implemented in Phase 1B.
 
 AegisEvo and RepoAegis form one governed pipeline. RepoAegis is the repository-maintenance control
 plane; AegisEvo is its search, evaluation, and promotion platform. AegisEvo never maintains a second
-coding agent ? it drives the pinned RepoAegis runtime through a versioned, content-addressed target
+coding agent; it drives the pinned RepoAegis runtime through a versioned, content-addressed target
 pack.
 
-```mermaid
-flowchart LR
-    RA[RepoAegis runtime] -->|exports immutable| TP[Target pack / v2]
-    TP --> AE[AegisEvo search + evaluation]
-    AE -->|equal-budget candidate runs| RA
-    RA -->|resolution + evidence| AE
-    AE -->|aggregate + gates| Report[Report]
-    Report -->|human approval| Promotion[Controlled Promotion]
-```
+![AegisEvo evidence and promotion governance](docs/diagrams/aegisevo-promotion-governance.png)
 
 - **RepoAegis** executes real repository tasks: materialize the pinned commit -> plan -> approve ->
   patch -> container verification -> review -> commit/push -> draft PR.
-- **Target pack** freezes the RepoAegis commit, runtime contract, candidate mapping, baseline
-  genome, images, evaluator, benchmark, tools, and policy digests (`repoaegis-target-pack/v2`).
+- **Target pack** freezes the RepoAegis commit, runtime source, images, and policy digests
+  (`repoaegis-target-pack/v2`). The separate SWE-bench protocol binds task IDs, model,
+  orchestration metadata, and token-accounting policy.
 - **AegisEvo** consumes the target pack through the versioned `repoaegis-http-v1` adapter, runs
-  equal-budget baseline / random / evolution search, and reports resolution, safety, cost, and
+  equal-budget baseline / random / evolution search, and reports resolution, safety, usage, and
   latency evidence (`evaluation-observation/v1`).
 - **Controlled promotion** requires absolute quality, statistical significance, zero safety
   regression, budget compliance, and human approval. A new RepoAegis release creates a new target
-  pack instead of overwriting the previous one.
+  pack instead of overwriting the previous one. The current interview-scale subset does not invoke
+  this promotion gate; it reports directional evidence only.
 
 ### Version Compatibility
 
 | RepoAegis | Target pack | AegisEvo | Contract |
 |---|---|---|---|
-| `0.1.0` (current main) | `repoaegis-target-pack/v2` (`repoaegis-v2`) | `0.1.0` (current main) | `repoaegis-http-v1` adapter + `evaluation-observation/v1` |
+| `978d24e` (evaluated revision) | `repoaegis-target-pack/v2` (`repoaegis-v2`) | `ed1f445` (evaluated revision) | `repoaegis-http-v1` adapter + `evaluation-observation/v1` |
 
-Cross-language digest checks and the live joint demo (AegisEvo drives a real RepoAegis task to
-`completed` with `resolution=true`) verify this compatibility. See
+Cross-language digest checks and the live joint demo verify runtime compatibility: AegisEvo drives
+a real RepoAegis task to `completed`. That historical demo did not prove task resolution; only an
+official verifier report may establish `resolved`. See
 [RepoAegis](https://github.com/ETOLucy/RepoAegis) for the control plane.
 
 ## Security And License

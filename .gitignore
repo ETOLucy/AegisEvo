@@ -11,6 +11,8 @@ dist/
 build/
 *.egg-info/
 .generated-contracts/
+.external/
+evaluation/swebench/agent-tasks.jsonl
 .env
 .env.*
 !.env.example
