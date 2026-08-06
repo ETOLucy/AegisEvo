@@ -96,6 +96,57 @@ def test_protocol_rejects_duplicate_or_insufficient_instances(tmp_path: Path) ->
         )
 
 
+def test_protocol_stratifies_selection_across_repositories(tmp_path: Path) -> None:
+    instances = [
+        {
+            "instance_id": f"major-{index}",
+            "repo": "owner/major",
+            "base_commit": hashlib.sha1(f"major-{index}".encode()).hexdigest(),
+            "problem_statement": f"Fix major issue {index}",
+        }
+        for index in range(20)
+    ]
+    instances.extend(
+        [
+            {
+                "instance_id": "minor-a",
+                "repo": "owner/minor-a",
+                "base_commit": hashlib.sha1(b"minor-a").hexdigest(),
+                "problem_statement": "Fix minor issue A",
+            },
+            {
+                "instance_id": "minor-b",
+                "repo": "owner/minor-b",
+                "base_commit": hashlib.sha1(b"minor-b").hexdigest(),
+                "problem_statement": "Fix minor issue B",
+            },
+        ]
+    )
+
+    protocol = prepare_protocol(
+        instances,
+        output_directory=tmp_path,
+        seed=17,
+        calibration_count=1,
+        development_count=1,
+        frozen_count=1,
+        repoaegis_commit="a" * 40,
+        target_pack_digest="sha256:" + "b" * 64,
+        model_revision="deepseek-chat@2026-08-06",
+        maximum_spend_cny="50",
+    )
+
+    selected_ids = {
+        instance_id
+        for role_ids in protocol["task_roles"].values()
+        for instance_id in role_ids
+    }
+    selected_repositories = {
+        instance["repo"] for instance in instances if instance["instance_id"] in selected_ids
+    }
+    assert selected_repositories == {"owner/major", "owner/minor-a", "owner/minor-b"}
+
+
 def test_cli_rejects_dataset_payload_from_standard_output(tmp_path: Path) -> None:
     dataset = tmp_path / "dataset.jsonl"
     dataset.write_text(

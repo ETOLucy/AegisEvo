@@ -11,6 +11,7 @@ dist/
 build/
 *.egg-info/
 .generated-contracts/
+.external/
 .env
 .env.*
 !.env.example

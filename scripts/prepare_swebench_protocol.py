@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+from collections import defaultdict
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
@@ -35,13 +36,7 @@ def prepare_protocol(
     if len(instance_ids) != len(set(instance_ids)):
         raise ValueError("dataset instance IDs must be unique")
 
-    ranked = sorted(
-        normalized,
-        key=lambda record: (
-            hashlib.sha256(f"{seed}:{record['instance_id']}".encode()).hexdigest(),
-            record["instance_id"],
-        ),
-    )[:requested]
+    ranked = _stratified_selection(normalized, requested=requested, seed=seed)
     calibration_end = calibration_count
     development_end = calibration_end + development_count
     roles = {
@@ -76,6 +71,65 @@ def prepare_protocol(
         b"".join(_canonical_bytes(record) + b"\n" for record in ordered_records),
     )
     return protocol
+
+
+def _stratified_selection(
+    records: list[dict[str, str]], *, requested: int, seed: int
+) -> list[dict[str, str]]:
+    by_repository: dict[str, list[dict[str, str]]] = defaultdict(list)
+    for record in records:
+        by_repository[record["repo"]].append(record)
+    repositories = sorted(by_repository)
+
+    quotas = dict.fromkeys(repositories, 0)
+    if requested >= len(repositories):
+        for repository in repositories:
+            quotas[repository] = 1
+    else:
+        for repository in sorted(
+            repositories, key=lambda value: (_seeded_digest(seed, value), value)
+        )[:requested]:
+            quotas[repository] = 1
+
+    remaining = requested - sum(quotas.values())
+    while remaining:
+        eligible = [
+            repository
+            for repository in repositories
+            if quotas[repository] < len(by_repository[repository])
+        ]
+        repository = min(
+            eligible,
+            key=lambda value: (
+                -len(by_repository[value]) / (quotas[value] + 1),
+                _seeded_digest(seed, value),
+                value,
+            ),
+        )
+        quotas[repository] += 1
+        remaining -= 1
+
+    selected: list[dict[str, str]] = []
+    for repository in repositories:
+        ranked_repository = sorted(
+            by_repository[repository],
+            key=lambda record: (
+                _seeded_digest(seed, record["instance_id"]),
+                record["instance_id"],
+            ),
+        )
+        selected.extend(ranked_repository[: quotas[repository]])
+    return sorted(
+        selected,
+        key=lambda record: (
+            _seeded_digest(seed, f"role:{record['instance_id']}"),
+            record["instance_id"],
+        ),
+    )
+
+
+def _seeded_digest(seed: int, value: str) -> str:
+    return hashlib.sha256(f"{seed}:{value}".encode()).hexdigest()
 
 
 def _agent_record(instance: dict[str, object]) -> dict[str, str]:
