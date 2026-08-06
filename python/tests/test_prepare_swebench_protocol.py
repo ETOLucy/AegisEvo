@@ -83,9 +83,11 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
         "max_context_rounds": 1,
         "max_context_tool_calls": 8,
         "max_iterations": 3,
-        "max_patch_attempts": 2,
+        "max_patch_attempts": 3,
     }
-    assert baseline["generation_config_digest"].startswith("sha256:")
+    assert baseline["generation_config_digest"] == (
+        "sha256:30428a964e153e425a62852d1134a4386dece315a2afbfc02a612b2004cd50ff"
+    )
     assert candidate["status"] == "pending_development_analysis"
     assert candidate["mode"] == "repoaegis"
     assert candidate["task_ids"] == roles["frozen"]
@@ -100,6 +102,11 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
     ]
     assert first_protocol["maximum_call_cost_cny"] == "0.25"
     assert first_protocol["model_api_style"] == "chat-json"
+    assert first_protocol["provider_sampling"] == {
+        "temperature": 0,
+        "provider_seed_supported": False,
+        "generation_seed_scope": "orchestration_only",
+    }
     assert first_protocol["cost_rates_cny_per_million"] == {
         "cache_hit_input": "0.028",
         "cache_miss_input": "0.14",
@@ -151,6 +158,24 @@ def test_protocol_allows_no_development_tasks_and_freezes_four_task_baseline(
     assert protocol["arms"]["baseline"]["mode"] == "direct_generation"
     assert protocol["arms"]["baseline"]["task_ids"] == roles["frozen"][:4]
     assert protocol["arms"]["candidate"]["task_ids"] == roles["frozen"]
+    assert protocol["arms"]["baseline"]["generation_config"] == {
+        "max_context_rounds": 1,
+        "max_context_tool_calls": 8,
+        "max_iterations": 3,
+        "max_patch_attempts": 3,
+    }
+    assert protocol["arms"]["candidate"]["generation_config"] == {
+        "max_context_rounds": 1,
+        "max_context_tool_calls": 8,
+        "max_iterations": 3,
+        "max_patch_attempts": 3,
+    }
+    assert protocol["arms"]["baseline"]["generation_config_digest"] == (
+        "sha256:30428a964e153e425a62852d1134a4386dece315a2afbfc02a612b2004cd50ff"
+    )
+    assert protocol["arms"]["candidate"]["generation_config_digest"] == (
+        "sha256:30428a964e153e425a62852d1134a4386dece315a2afbfc02a612b2004cd50ff"
+    )
     assert protocol["statistical_significance"]["enabled"] is False
     assert protocol["automatic_promotion"]["enabled"] is False
     assert protocol["pricing_evidence"] == {
@@ -339,7 +364,7 @@ def test_candidate_finalization_changes_exactly_one_predeclared_field(tmp_path: 
             "max_context_rounds": 2,
             "max_context_tool_calls": 8,
             "max_iterations": 3,
-            "max_patch_attempts": 2,
+            "max_patch_attempts": 3,
         },
         development_evidence_digest="sha256:" + "c" * 64,
         change_rationale="Development failures were dominated by missing repository context.",
@@ -379,7 +404,7 @@ def test_candidate_finalization_rejects_multiple_changes(tmp_path: Path) -> None
                 "max_context_rounds": 2,
                 "max_context_tool_calls": 10,
                 "max_iterations": 3,
-                "max_patch_attempts": 2,
+                "max_patch_attempts": 3,
             },
             development_evidence_digest="sha256:" + "c" * 64,
             change_rationale="Two changes are not a bounded candidate.",

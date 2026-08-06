@@ -5,8 +5,10 @@ benchmark answers, generated patches, issue bodies, official grader logs, or a c
 
 The interview-scale protocol retains 2 calibration tasks and freezes 8 official candidate tasks
 from `SWE-bench/SWE-bench_Verified`. Calibration is excluded from the score. A same-model,
-same-seed, same-per-task-budget direct-generation baseline is predeclared on the first 4 frozen
-tasks; RepoAegis runs all 8. RepoAegis may read only `instance_id`, `repo`, `base_commit`, and
+temperature-zero, same-per-task-budget direct-generation baseline is predeclared on the first 4
+frozen tasks; RepoAegis runs all 8. DeepSeek Chat Completions does not expose a provider seed, so
+the retained generation seed is orchestration metadata and does not make generation strictly
+deterministic. RepoAegis may read only `instance_id`, `repo`, `base_commit`, and
 `problem_statement`. The official `swebench.harness` Docker grader is the sole authority for
 `resolved`.
 
@@ -17,8 +19,9 @@ tasks; RepoAegis runs all 8. RepoAegis may read only `instance_id`, `repo`, `bas
 - RepoAegis target-pack digest:
   `sha256:a14fe5fd1bbdf1a7f89b2906b4ffddb62eb9856213a277c49c72119894c93d6d`
 - Hard stop: CNY 20 across calibration, candidate, and baseline calls
-- Both arms bind `deepseek-v4-flash@2026-08-06`, generation seed 23, `chat-json` transport,
-  explicitly non-thinking generation, and CNY 1 per-task ceilings.
+- Both arms bind `deepseek-v4-flash@2026-08-06`, temperature 0, `chat-json` transport,
+  explicitly non-thinking generation, and CNY 1 per-task ceilings. Generation seed 23 is
+  orchestration metadata only because DeepSeek Chat Completions has no provider-seed parameter.
 
 The baseline calls the model directly on its four predeclared tasks; it does not use RepoAegis.
 The candidate binds the current RepoAegis generation ceilings and runs all eight frozen tasks.

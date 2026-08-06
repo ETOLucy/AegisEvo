@@ -21,7 +21,7 @@ BASELINE_GENERATION_CONFIG = {
     "max_context_rounds": 1,
     "max_context_tool_calls": 8,
     "max_iterations": 3,
-    "max_patch_attempts": 2,
+    "max_patch_attempts": 3,
 }
 USAGE_EVIDENCE_FIELDS = [
     "recorded_at",
@@ -153,6 +153,11 @@ def prepare_protocol(
         "target_pack_digest": _canonical_digest(target_pack_digest),
         "model_revision": _text(model_revision, "model revision"),
         "model_api_style": _model_api_style(model_api_style),
+        "provider_sampling": {
+            "temperature": 0,
+            "provider_seed_supported": False,
+            "generation_seed_scope": "orchestration_only",
+        },
         "arms": {
             "baseline": baseline_arm,
             "candidate": candidate_arm,
