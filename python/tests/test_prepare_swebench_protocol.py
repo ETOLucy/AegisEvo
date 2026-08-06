@@ -1,0 +1,135 @@
+from __future__ import annotations
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+from scripts.prepare_swebench_protocol import prepare_protocol
+
+
+def _instances() -> list[dict[str, object]]:
+    records: list[dict[str, object]] = []
+    for index in range(12):
+        records.append(
+            {
+                "instance_id": f"repo{index % 3}__project-{index}",
+                "repo": f"owner/repo{index % 3}",
+                "base_commit": hashlib.sha1(str(index).encode()).hexdigest(),
+                "problem_statement": f"Fix public issue {index}",
+                "patch": f"gold patch {index}",
+                "test_patch": f"hidden tests {index}",
+                "FAIL_TO_PASS": [f"test_regression_{index}"],
+                "PASS_TO_PASS": ["test_existing"],
+                "version": "1.0",
+            }
+        )
+    return records
+
+
+def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> None:
+    first = tmp_path / "first"
+    second = tmp_path / "second"
+
+    first_protocol = prepare_protocol(
+        _instances(),
+        output_directory=first,
+        seed=17,
+        calibration_count=2,
+        development_count=4,
+        frozen_count=6,
+        repoaegis_commit="a" * 40,
+        target_pack_digest="sha256:" + "b" * 64,
+        model_revision="deepseek-chat@2026-08-06",
+        maximum_spend_cny="50",
+    )
+    second_protocol = prepare_protocol(
+        list(reversed(_instances())),
+        output_directory=second,
+        seed=17,
+        calibration_count=2,
+        development_count=4,
+        frozen_count=6,
+        repoaegis_commit="a" * 40,
+        target_pack_digest="sha256:" + "b" * 64,
+        model_revision="deepseek-chat@2026-08-06",
+        maximum_spend_cny="50",
+    )
+
+    assert first_protocol == second_protocol
+    assert (first / "protocol.json").read_bytes() == (second / "protocol.json").read_bytes()
+    roles = first_protocol["task_roles"]
+    all_ids = roles["calibration"] + roles["development"] + roles["frozen"]
+    assert len(all_ids) == len(set(all_ids)) == 12
+
+    task_text = (first / "agent-tasks.jsonl").read_text(encoding="utf-8")
+    assert "gold patch" not in task_text
+    assert "hidden tests" not in task_text
+    assert "FAIL_TO_PASS" not in task_text
+    assert "PASS_TO_PASS" not in task_text
+    assert set(json.loads(task_text.splitlines()[0])) == {
+        "instance_id",
+        "repo",
+        "base_commit",
+        "problem_statement",
+    }
+
+
+def test_protocol_rejects_duplicate_or_insufficient_instances(tmp_path: Path) -> None:
+    duplicated = _instances()
+    duplicated[-1] = duplicated[0]
+
+    with pytest.raises(ValueError, match="unique"):
+        prepare_protocol(
+            duplicated,
+            output_directory=tmp_path,
+            seed=17,
+            calibration_count=2,
+            development_count=4,
+            frozen_count=6,
+            repoaegis_commit="a" * 40,
+            target_pack_digest="sha256:" + "b" * 64,
+            model_revision="deepseek-chat@2026-08-06",
+            maximum_spend_cny="50",
+        )
+
+
+def test_cli_rejects_dataset_payload_from_standard_output(tmp_path: Path) -> None:
+    dataset = tmp_path / "dataset.jsonl"
+    dataset.write_text(
+        "".join(json.dumps(item) + "\n" for item in _instances()), encoding="utf-8"
+    )
+    result = subprocess.run(
+        [
+            sys.executable,
+            "scripts/prepare_swebench_protocol.py",
+            "--input",
+            str(dataset),
+            "--output-directory",
+            str(tmp_path / "out"),
+            "--calibration-count",
+            "2",
+            "--development-count",
+            "4",
+            "--frozen-count",
+            "6",
+            "--repoaegis-commit",
+            "a" * 40,
+            "--target-pack-digest",
+            "sha256:" + "b" * 64,
+            "--model-revision",
+            "deepseek-chat@2026-08-06",
+            "--maximum-spend-cny",
+            "50",
+        ],
+        cwd=Path(__file__).parents[2],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert "Fix public issue" not in result.stdout
+    assert "protocol_digest=sha256:" in result.stdout
