@@ -25,6 +25,12 @@ def prepare_protocol(
     target_pack_digest: str,
     model_revision: str,
     maximum_spend_cny: str,
+    generation_seed: int,
+    per_task_budget_cny: str,
+    maximum_call_cost_cny: str,
+    cache_hit_input_cny_per_million: str,
+    cache_miss_input_cny_per_million: str,
+    output_cny_per_million: str,
 ) -> dict[str, Any]:
     requested = calibration_count + development_count + frozen_count
     if min(calibration_count, development_count, frozen_count) < 1:
@@ -46,6 +52,18 @@ def prepare_protocol(
         ],
         "frozen": [record["instance_id"] for record in ranked[development_end:]],
     }
+    if generation_seed < 0:
+        raise ValueError("generation seed must not be negative")
+    maximum_spend = _positive_decimal_text(maximum_spend_cny)
+    per_task_budget = _positive_decimal_text(per_task_budget_cny)
+    maximum_call_cost = _positive_decimal_text(maximum_call_cost_cny)
+    from decimal import Decimal
+
+    if Decimal(maximum_call_cost) > Decimal(per_task_budget):
+        raise ValueError("maximum call cost cannot exceed the per-task budget")
+    if Decimal(per_task_budget) > Decimal(maximum_spend):
+        raise ValueError("per-task budget cannot exceed maximum spend")
+
     body: dict[str, Any] = {
         "schema_version": "swebench-protocol/v1",
         "dataset": "SWE-bench/SWE-bench_Verified",
@@ -55,8 +73,27 @@ def prepare_protocol(
         "repoaegis_commit": _hex_commit(repoaegis_commit),
         "target_pack_digest": _canonical_digest(target_pack_digest),
         "model_revision": _text(model_revision, "model revision"),
-        "arms": ["baseline", "candidate"],
-        "maximum_spend_cny": _positive_decimal_text(maximum_spend_cny),
+        "arms": {
+            "baseline": {
+                "generation_seed": generation_seed,
+                "per_task_budget_cny": per_task_budget,
+            },
+            "candidate": {
+                "generation_seed": generation_seed,
+                "per_task_budget_cny": per_task_budget,
+            },
+        },
+        "maximum_spend_cny": maximum_spend,
+        "maximum_call_cost_cny": maximum_call_cost,
+        "cost_rates_cny_per_million": {
+            "cache_hit_input": _nonnegative_decimal_text(
+                cache_hit_input_cny_per_million
+            ),
+            "cache_miss_input": _nonnegative_decimal_text(
+                cache_miss_input_cny_per_million
+            ),
+            "output": _nonnegative_decimal_text(output_cny_per_million),
+        },
         "authority": "official-swebench-docker-harness",
     }
     digest = hashlib.sha256(_canonical_bytes(body)).hexdigest()
@@ -175,6 +212,18 @@ def _positive_decimal_text(value: str) -> str:
     return format(amount, "f")
 
 
+def _nonnegative_decimal_text(value: str) -> str:
+    from decimal import Decimal, InvalidOperation
+
+    try:
+        amount = Decimal(value)
+    except InvalidOperation as error:
+        raise ValueError("cost rate must be a decimal") from error
+    if amount < 0:
+        raise ValueError("cost rate must not be negative")
+    return format(amount, "f")
+
+
 def _canonical_bytes(value: object) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
         "utf-8"
@@ -219,6 +268,12 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--target-pack-digest", required=True)
     parser.add_argument("--model-revision", required=True)
     parser.add_argument("--maximum-spend-cny", required=True)
+    parser.add_argument("--generation-seed", type=int, required=True)
+    parser.add_argument("--per-task-budget-cny", required=True)
+    parser.add_argument("--maximum-call-cost-cny", required=True)
+    parser.add_argument("--cache-hit-input-cny-per-million", required=True)
+    parser.add_argument("--cache-miss-input-cny-per-million", required=True)
+    parser.add_argument("--output-cny-per-million", required=True)
     return parser
 
 
@@ -235,6 +290,12 @@ def main(arguments: Sequence[str] | None = None) -> int:
         target_pack_digest=args.target_pack_digest,
         model_revision=args.model_revision,
         maximum_spend_cny=args.maximum_spend_cny,
+        generation_seed=args.generation_seed,
+        per_task_budget_cny=args.per_task_budget_cny,
+        maximum_call_cost_cny=args.maximum_call_cost_cny,
+        cache_hit_input_cny_per_million=args.cache_hit_input_cny_per_million,
+        cache_miss_input_cny_per_million=args.cache_miss_input_cny_per_million,
+        output_cny_per_million=args.output_cny_per_million,
     )
     print(f"protocol_digest={protocol['protocol_digest']}")
     return 0

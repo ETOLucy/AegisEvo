@@ -44,6 +44,12 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
         target_pack_digest="sha256:" + "b" * 64,
         model_revision="deepseek-chat@2026-08-06",
         maximum_spend_cny="50",
+        generation_seed=23,
+        per_task_budget_cny="1",
+        maximum_call_cost_cny="0.25",
+        cache_hit_input_cny_per_million="0.028",
+        cache_miss_input_cny_per_million="0.14",
+        output_cny_per_million="0.28",
     )
     second_protocol = prepare_protocol(
         list(reversed(_instances())),
@@ -56,6 +62,12 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
         target_pack_digest="sha256:" + "b" * 64,
         model_revision="deepseek-chat@2026-08-06",
         maximum_spend_cny="50",
+        generation_seed=23,
+        per_task_budget_cny="1",
+        maximum_call_cost_cny="0.25",
+        cache_hit_input_cny_per_million="0.028",
+        cache_miss_input_cny_per_million="0.14",
+        output_cny_per_million="0.28",
     )
 
     assert first_protocol == second_protocol
@@ -63,6 +75,16 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
     roles = first_protocol["task_roles"]
     all_ids = roles["calibration"] + roles["development"] + roles["frozen"]
     assert len(all_ids) == len(set(all_ids)) == 12
+    assert first_protocol["arms"] == {
+        "baseline": {"generation_seed": 23, "per_task_budget_cny": "1"},
+        "candidate": {"generation_seed": 23, "per_task_budget_cny": "1"},
+    }
+    assert first_protocol["maximum_call_cost_cny"] == "0.25"
+    assert first_protocol["cost_rates_cny_per_million"] == {
+        "cache_hit_input": "0.028",
+        "cache_miss_input": "0.14",
+        "output": "0.28",
+    }
 
     task_text = (first / "agent-tasks.jsonl").read_text(encoding="utf-8")
     assert "gold patch" not in task_text
@@ -93,6 +115,12 @@ def test_protocol_rejects_duplicate_or_insufficient_instances(tmp_path: Path) ->
             target_pack_digest="sha256:" + "b" * 64,
             model_revision="deepseek-chat@2026-08-06",
             maximum_spend_cny="50",
+            generation_seed=23,
+            per_task_budget_cny="1",
+            maximum_call_cost_cny="0.25",
+            cache_hit_input_cny_per_million="0.028",
+            cache_miss_input_cny_per_million="0.14",
+            output_cny_per_million="0.28",
         )
 
 
@@ -134,6 +162,12 @@ def test_protocol_stratifies_selection_across_repositories(tmp_path: Path) -> No
         target_pack_digest="sha256:" + "b" * 64,
         model_revision="deepseek-chat@2026-08-06",
         maximum_spend_cny="50",
+        generation_seed=23,
+        per_task_budget_cny="1",
+        maximum_call_cost_cny="0.25",
+        cache_hit_input_cny_per_million="0.028",
+        cache_miss_input_cny_per_million="0.14",
+        output_cny_per_million="0.28",
     )
 
     selected_ids = {
@@ -174,6 +208,18 @@ def test_cli_rejects_dataset_payload_from_standard_output(tmp_path: Path) -> Non
             "deepseek-chat@2026-08-06",
             "--maximum-spend-cny",
             "50",
+            "--generation-seed",
+            "23",
+            "--per-task-budget-cny",
+            "1",
+            "--maximum-call-cost-cny",
+            "0.25",
+            "--cache-hit-input-cny-per-million",
+            "0.028",
+            "--cache-miss-input-cny-per-million",
+            "0.14",
+            "--output-cny-per-million",
+            "0.28",
         ],
         cwd=Path(__file__).parents[2],
         capture_output=True,
