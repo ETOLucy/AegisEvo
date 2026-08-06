@@ -1,59 +1,55 @@
-# SWE-bench Verified subset protocol
+# SWE-bench Verified fixed-subset evidence
 
-This directory freezes task identity and cost policy before paid model calls. It does not contain
-benchmark answers, generated patches, issue bodies, official grader logs, or a claimed result.
+This directory binds the task identity, RepoAegis revision, model configuration, and usage policy
+used for the 2026-08-07 interview-scale evaluation. It contains no benchmark answers, issue bodies,
+generated patches, or official grader logs.
 
-The interview-scale protocol retains 2 calibration tasks and freezes 8 official candidate tasks
-from `SWE-bench/SWE-bench_Verified`. Calibration is excluded from the score. A same-model,
-temperature-zero, same-per-task-budget direct-generation baseline is predeclared on the first 4
-frozen tasks; RepoAegis runs all 8. DeepSeek Chat Completions does not expose a provider seed, so
-the retained generation seed is orchestration metadata and does not make generation strictly
-deterministic. RepoAegis may read only `instance_id`, `repo`, `base_commit`, and
-`problem_statement`. The official `swebench.harness` Docker grader is the sole authority for
-`resolved`.
+## Frozen boundary
 
-## Frozen boundaries
+- Dataset: `SWE-bench/SWE-bench_Verified`, test split
+- Frozen candidate tasks: 8; calibration tasks: 2 and excluded from the score
+- Protocol digest: `sha256:6b388c25f96b06662dff7bdb0c015f7f3b3ae4eca7ecc2174727ea38d69b168e`
+- RepoAegis commit: `978d24e98ae9e55485646435f056aecad8e495aa`
+- Target-pack digest: `sha256:6034765d2dc9c1097ff06c9f550df928d69fff2f72555ae980fe2732616b14f0`
+- Model revision: `deepseek-v4-flash@2026-08-06`
+- Transport and sampling: `chat-json`, temperature 0; DeepSeek exposes no provider seed
+- Public protocol view: monetary caps and rates are redacted; the source digest remains published
 
-- Protocol digest: `sha256:e7ac8c0a757f5868bafa3e96ac4b7ac04dc8c4e96e9f590396c087f606b95f25`
-- RepoAegis commit: `33dfbc38bcda80bc58677607b877fbb816c6e627`
-- RepoAegis target-pack digest:
-  `sha256:a14fe5fd1bbdf1a7f89b2906b4ffddb62eb9856213a277c49c72119894c93d6d`
-- Hard stop: CNY 20 across calibration, candidate, and baseline calls
-- Both arms bind `deepseek-v4-flash@2026-08-06`, temperature 0, `chat-json` transport,
-  explicitly non-thinking generation, and CNY 1 per-task ceilings. Generation seed 23 is
-  orchestration metadata only because DeepSeek Chat Completions has no provider-seed parameter.
+The stored generation seed is orchestration metadata. It does not imply deterministic provider
+sampling. RepoAegis received only `instance_id`, `repo`, `base_commit`, and `problem_statement`.
+The official SWE-bench Docker harness is the sole authority for `resolved`.
 
-The baseline calls the model directly on its four predeclared tasks; it does not use RepoAegis.
-The candidate binds the current RepoAegis generation ceilings and runs all eight frozen tasks.
-Comparison reports the candidate's 8-task result plus a paired 4-task directional view. This sample
-does not evaluate statistical significance and cannot trigger automatic promotion.
+## Result
 
-On 2026-08-06, the provider model endpoint returned `deepseek-v4-flash` and a 102-token smoke
-request returned the same model name. The official pricing page listed CNY 0.02/1/2 per million
-cache-hit input/cache-miss input/output tokens; the protocol binds those rates. This smoke request
-proves connectivity and usage shape only, not task quality. Published prices must be reconfirmed
-immediately before the two-task calibration because the provider warns that they may change.
-If the provider does not expose the bound alias or the projected frozen run exceeds the target,
-calibration stops and a new protocol is created. The old protocol remains in history; frozen task
-outcomes never determine task substitution.
+RepoAegis generated predictions for 4 of 8 frozen tasks. The other 4 reached terminal generation
+failures and remain in the denominator. SWE-bench 4.1.0 completed all 4 submitted predictions with
+3 resolved, 1 unresolved, and no harness errors. The strict result is therefore **3/8 (37.5%)**.
+Reporting 3/4 would describe submitted-prediction precision and would overstate the frozen-task
+result.
 
-## Calibration evidence retained
+Formal holdout generation used 179,328 cache-hit input tokens, 184,636 cache-miss input tokens, and
+23,811 output tokens, for 387,775 total model tokens.
 
-The first official calibration attempt on `sphinx-doc__sphinx-8548` was unresolved:
-`FAIL_TO_PASS` was 0/1 while `PASS_TO_PASS` remained 5/5. Its exact provider-reported cost was
-CNY 0.03567256. A later exact-edit calibration request on 2026-08-06 22:06:53 Asia/Shanghai used
-`deepseek-v4-flash@2026-08-06`, 26,880 cache-hit input, 39,013 cache-miss input, and 5,064 output
-tokens at the dated CNY 0.02/1/2 rates, costing CNY 0.04967860; its proposed `old_text` did not
-match the source, so no prediction or official grading followed. A second request was interrupted
-before usage evidence returned. Its token counts remain unknown; the balance delta supports only an
-approximate CNY 0.23032140 cost with about CNY 0.01 uncertainty. The private ledger's total
-observed/evidenced spend is approximately CNY 1.32438184. These are calibration and accounting
-facts, not a frozen benchmark score.
+The redacted machine-readable result is
+[`docs/evidence/swebench/holdout-v2-summary.json`](../../docs/evidence/swebench/holdout-v2-summary.json).
+
+## Interpretation
+
+This is a fixed eight-task subset that was kept out of development, not an official leaderboard
+submission. It
+demonstrates an end-to-end auditable path from frozen task selection through paid generation and
+official Docker grading. The sample is too small for statistical-significance or broad model-quality
+claims, and automatic promotion is disabled.
+
+The predeclared portfolio stop line was 3/8, so paid optimization stops here. These observed tasks
+may be used for diagnosis but cannot be presented as unseen again. A future improvement claim must
+change a general mechanism using development evidence, freeze a new revision, and evaluate it on a
+new disjoint holdout. Results from different revisions or task sets must not be spliced together.
 
 ## Reproduction boundary
 
-Generate this protocol with `scripts/prepare_swebench_protocol.py` from the official Verified test
-split. The generated `agent-tasks.jsonl` is intentionally ignored because it includes public issue
-text that the final evidence bundle does not need to republish. Prediction generation, official
-grading, and report import are separate commands so a runtime completion can never be mistaken for
-an official resolution.
+`scripts/prepare_swebench_protocol.py` generates the protocol and sanitized task file from the
+official Verified metadata. Prediction generation, official grading, and report import remain
+separate commands so runtime completion can never be mistaken for official resolution. Public
+artifacts retain aggregate counts, dated token usage, and content digests while excluding prompts,
+patches, task payloads, credentials, connection metadata, and grader logs.

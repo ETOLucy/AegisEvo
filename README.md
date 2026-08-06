@@ -35,14 +35,14 @@ populations, modify model weights, or claim production readiness.
 
 The current branch also contains a provider-neutral live-model gateway, a structured single-agent
 harness, official SWE-bench report import, equal-budget experiment arms, frozen-final access
-controls, and deterministic comparative reporting. An interview-scale SWE-bench Verified protocol
-commits 2 unscored calibration tasks, no paid development set, 8 frozen RepoAegis tasks, and a
-same-model/same-budget direct baseline on a predeclared 4-task subset under a CNY 20 hard cap. The
-first official calibration was unresolved while preserving 5/5 regression tests; observed/evidenced
-spend through 2026-08-06 is approximately CNY 1.32438184. The result is retained rather than
-presented as a score, and this sample supports neither statistical-significance nor automatic
-promotion claims. See the [fixed-subset protocol](evaluation/swebench/README.md)
-and the [larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
+controls, and deterministic comparative reporting. Eight SWE-bench Verified tasks were frozen
+before evaluation and kept out of development. RepoAegis generated 4 predictions; the official
+SWE-bench 4.1.0 Docker harness resolved 3 of them. Generation failures remain in the denominator,
+so the strict result is **3/8 (37.5%)**. The formal holdout recorded 387,775 model tokens: 179,328
+cache-hit input, 184,636 cache-miss input, and 23,811 output. This small fixed subset supports neither statistical-significance nor
+automatic-promotion claims. See the [fixed-subset protocol](evaluation/swebench/README.md), the
+[redacted result](docs/evidence/swebench/holdout-v2-summary.json), and the
+[larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
 
 ## Run The Demo
 
@@ -131,27 +131,18 @@ These roadmap items are not implemented in Phase 1B.
 
 AegisEvo and RepoAegis form one governed pipeline. RepoAegis is the repository-maintenance control
 plane; AegisEvo is its search, evaluation, and promotion platform. AegisEvo never maintains a second
-coding agent ? it drives the pinned RepoAegis runtime through a versioned, content-addressed target
+coding agent; it drives the pinned RepoAegis runtime through a versioned, content-addressed target
 pack.
 
-```mermaid
-flowchart LR
-    RA[RepoAegis runtime] -->|exports immutable| TP[Target pack / v2]
-    TP --> AE[AegisEvo search + evaluation]
-    AE -->|equal-budget generation| RA
-    RA -->|patch + runtime evidence| Official[Official SWE-bench harness]
-    Official -->|structured verdict| AE
-    AE -->|aggregate + gates| Report[Report]
-    Report -->|human approval| Promotion[Controlled Promotion]
-```
+![AegisEvo evidence and promotion governance](docs/diagrams/aegisevo-promotion-governance.png)
 
 - **RepoAegis** executes real repository tasks: materialize the pinned commit -> plan -> approve ->
   patch -> container verification -> review -> commit/push -> draft PR.
 - **Target pack** freezes the RepoAegis commit, runtime source, images, and policy digests
-  (`repoaegis-target-pack/v2`). The separate SWE-bench protocol binds task IDs, model, seed, and
-  cost policy.
+  (`repoaegis-target-pack/v2`). The separate SWE-bench protocol binds task IDs, model,
+  orchestration metadata, and token-accounting policy.
 - **AegisEvo** consumes the target pack through the versioned `repoaegis-http-v1` adapter, runs
-  equal-budget baseline / random / evolution search, and reports resolution, safety, cost, and
+  equal-budget baseline / random / evolution search, and reports resolution, safety, usage, and
   latency evidence (`evaluation-observation/v1`).
 - **Controlled promotion** requires absolute quality, statistical significance, zero safety
   regression, budget compliance, and human approval. A new RepoAegis release creates a new target
@@ -162,7 +153,7 @@ flowchart LR
 
 | RepoAegis | Target pack | AegisEvo | Contract |
 |---|---|---|---|
-| `0.1.0` (current main) | `repoaegis-target-pack/v2` (`repoaegis-v2`) | `0.1.0` (current main) | `repoaegis-http-v1` adapter + `evaluation-observation/v1` |
+| `978d24e` (evaluated revision) | `repoaegis-target-pack/v2` (`repoaegis-v2`) | `ed1f445` (evaluated revision) | `repoaegis-http-v1` adapter + `evaluation-observation/v1` |
 
 Cross-language digest checks and the live joint demo verify runtime compatibility: AegisEvo drives
 a real RepoAegis task to `completed`. That historical demo did not prove task resolution; only an

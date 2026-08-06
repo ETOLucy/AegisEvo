@@ -72,6 +72,9 @@ keys, immutable facts, receipts, leases, promotion heads, audit records, and out
 embedded development fixture or an explicitly assigned structured harness case and cannot approve
 or promote. Model connection configuration terminates at the gateway boundary.
 
+The implemented interactive boundary is the JSON-over-HTTP `/v1` API used by API clients; this
+repository does not contain a Web operations console.
+
 ## Experiment Flow
 
 1. Pin a target descriptor to `repoaegis-v1`, contract `repoaegis-harness/v1`, and an immutable
@@ -113,19 +116,17 @@ byte-for-byte and runs the Rust and Python digest tests.
 
 ## External Target Boundary
 
-RepoAegis is not vendored or modified. Phase 1A stores only its public target identifier, contract
-version, and pinned commit digest. A future adapter must consume an immutable exported target pack
-instead of a mutable RepoAegis working tree, so AegisEvo remains usable even when RepoAegis stops
-changing.
+RepoAegis is not vendored or modified. `RepoAegisAdapter` drives the pinned runtime through the
+versioned `repoaegis-http-v1` contract, while `TargetPackV2` imports and verifies the immutable
+`repoaegis-target-pack/v2` digest. The SWE-bench protocol separately binds task IDs, model settings,
+budget, RepoAegis commit, and target-pack digest. This keeps AegisEvo independent of a mutable
+RepoAegis main checkout.
 
 ## Planned, Not Implemented
 
-Phase 1B plans PostgreSQL persistence, Axum APIs, transactional provenance, idempotent commands,
-fenced local workers, an outbox, OpenTelemetry, and a local deployment profile. Phase 1C plans
-Temporal and Ray adapters, sealed-test mounting, durable operational evidence, and deployment
-hardening. Later phases may add skill and coordination evolution, evaluator challengers, and
-optional model-weight training.
-
-None of those services are required by, or represented as complete in, Phase 1A.
-They are planned, not implemented.
-
+Phase 1B implements PostgreSQL persistence, Axum APIs, transactional provenance, idempotent
+commands, fenced local workers, a transactional outbox, bounded telemetry, and a local deployment
+profile. Phase 1C plans Temporal and Ray adapters, sealed-test mounting, broader durable operational
+evidence, and deployment hardening. Later phases may add skill and coordination evolution,
+evaluator challengers, and optional model-weight training. Those later items are not represented as
+implemented by the current repository.

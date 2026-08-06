@@ -5,18 +5,17 @@
         "max_context_rounds": 1,
         "max_context_tool_calls": 8,
         "max_iterations": 3,
-        "max_patch_attempts": 2
+        "max_patch_attempts": 3
       },
-      "generation_config_digest": "sha256:46b528e8666d4c02af664a52da8851efaab445f9d192b00be30b4fa9ee6ce888",
+      "generation_config_digest": "sha256:30428a964e153e425a62852d1134a4386dece315a2afbfc02a612b2004cd50ff",
       "generation_seed": 23,
       "mode": "direct_generation",
-      "per_task_budget_cny": "1",
       "status": "ready",
       "task_ids": [
-        "psf__requests-1142",
-        "django__django-10999",
-        "django__django-13964",
-        "sphinx-doc__sphinx-9320"
+        "django__django-14539",
+        "matplotlib__matplotlib-26113",
+        "django__django-13568",
+        "django__django-12708"
       ]
     },
     "candidate": {
@@ -24,75 +23,72 @@
         "max_context_rounds": 1,
         "max_context_tool_calls": 8,
         "max_iterations": 3,
-        "max_patch_attempts": 2
+        "max_patch_attempts": 3
       },
-      "generation_config_digest": "sha256:46b528e8666d4c02af664a52da8851efaab445f9d192b00be30b4fa9ee6ce888",
+      "generation_config_digest": "sha256:30428a964e153e425a62852d1134a4386dece315a2afbfc02a612b2004cd50ff",
       "generation_seed": 23,
       "mode": "repoaegis",
-      "per_task_budget_cny": "1",
       "status": "ready",
       "task_ids": [
-        "psf__requests-1142",
-        "django__django-10999",
-        "django__django-13964",
-        "sphinx-doc__sphinx-9320",
-        "sympy__sympy-23824",
-        "sphinx-doc__sphinx-9229",
-        "sympy__sympy-20590",
-        "django__django-13279"
+        "django__django-14539",
+        "matplotlib__matplotlib-26113",
+        "django__django-13568",
+        "django__django-12708",
+        "sympy__sympy-16450",
+        "psf__requests-1921",
+        "django__django-15037",
+        "sphinx-doc__sphinx-10466"
       ]
     }
   },
+  "authority": "official-swebench-docker-harness",
   "automatic_promotion": {
     "enabled": false,
     "reason": "interview_scale_directional_evaluation"
   },
-  "authority": "official-swebench-docker-harness",
-  "cost_rates_cny_per_million": {
-    "cache_hit_input": "0.02",
-    "cache_miss_input": "1",
-    "output": "2"
-  },
   "dataset": "SWE-bench/SWE-bench_Verified",
-  "maximum_call_cost_cny": "0.5",
-  "maximum_spend_cny": "20",
   "model_api_style": "chat-json",
   "model_revision": "deepseek-v4-flash@2026-08-06",
-  "pricing_evidence": {
-    "model_revision": "deepseek-v4-flash@2026-08-06",
-    "observed_at": "2026-08-06",
-    "rates_cny_per_million": {
-      "cache_hit_input": "0.02",
-      "cache_miss_input": "1",
-      "output": "2"
-    },
-    "timezone": "Asia/Shanghai"
+  "publication_view": {
+    "redacted_fields": [
+      "cost_rates",
+      "maximum_call_cost",
+      "maximum_spend",
+      "per_task_budget",
+      "pricing_evidence"
+    ],
+    "source_protocol_digest": "sha256:6b388c25f96b06662dff7bdb0c015f7f3b3ae4eca7ecc2174727ea38d69b168e"
   },
-  "protocol_digest": "sha256:e7ac8c0a757f5868bafa3e96ac4b7ac04dc8c4e96e9f590396c087f606b95f25",
-  "repoaegis_commit": "33dfbc38bcda80bc58677607b877fbb816c6e627",
+  "protocol_digest": "sha256:6b388c25f96b06662dff7bdb0c015f7f3b3ae4eca7ecc2174727ea38d69b168e",
+  "provider_sampling": {
+    "generation_seed_scope": "orchestration_only",
+    "provider_seed_supported": false,
+    "temperature": 0
+  },
+  "repoaegis_commit": "978d24e98ae9e55485646435f056aecad8e495aa",
   "schema_version": "swebench-protocol/v1",
-  "selection_seed": 17,
+  "selection_seed": 35,
   "split": "test",
   "statistical_significance": {
     "enabled": false,
     "reason": "sample_too_small"
   },
-  "target_pack_digest": "sha256:a14fe5fd1bbdf1a7f89b2906b4ffddb62eb9856213a277c49c72119894c93d6d",
+  "target_pack_digest": "sha256:6034765d2dc9c1097ff06c9f550df928d69fff2f72555ae980fe2732616b14f0",
   "task_roles": {
     "calibration": [
-      "sphinx-doc__sphinx-8548",
-      "matplotlib__matplotlib-22871"
+      "django__django-15277",
+      "django__django-11087"
     ],
     "development": [],
     "frozen": [
-      "psf__requests-1142",
-      "django__django-10999",
-      "django__django-13964",
-      "sphinx-doc__sphinx-9320",
-      "sympy__sympy-23824",
-      "sphinx-doc__sphinx-9229",
-      "sympy__sympy-20590",
-      "django__django-13279"
+      "django__django-14539",
+      "matplotlib__matplotlib-26113",
+      "django__django-13568",
+      "django__django-12708",
+      "sympy__sympy-16450",
+      "psf__requests-1921",
+      "django__django-15037",
+      "sphinx-doc__sphinx-10466"
     ]
   },
   "usage_evidence_fields": [
@@ -102,8 +98,7 @@
     "cache_hit_input_tokens",
     "cache_miss_input_tokens",
     "output_tokens",
-    "rates_cny_per_million",
-    "computed_cost_cny",
+    "total_tokens",
     "evidence_precision"
   ]
 }

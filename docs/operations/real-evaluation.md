@@ -2,7 +2,7 @@
 
 > This is the research-scale three-arm protocol. For the interview-budget run (2 unscored
 > calibration tasks, 8 frozen RepoAegis tasks, and a direct-generation baseline on a predeclared
-> 4-task subset with a CNY 20 hard stop), use
+> 4-task subset with a predeclared spending stop), use
 > [`evaluation/swebench/README.md`](../../evaluation/swebench/README.md). The two protocols answer
 > different questions and their task counts or claims are not interchangeable. The interview run
 > is directional evidence only; it has no significance claim or automatic promotion decision.

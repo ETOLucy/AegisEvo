@@ -67,7 +67,7 @@ Public benchmark content may appear in model pretraining data. This has concrete
 
 **Interview-budget track: data ready, paid execution blocked on credentials.** The official 500-row
 Verified export is cached outside Git, task roles are frozen, Agent inputs are sanitized, and the
-two calibration repositories are pinned locally. No official result exists yet; API spend is CNY 0.
+two calibration repositories are pinned locally. No official result exists yet; no paid generation has run.
 
 **Research-scale track: data incomplete.** The 20-50 development, separate hidden-validation, and
 100+ sealed-final manifests and source inventory described above have not been assembled. This does

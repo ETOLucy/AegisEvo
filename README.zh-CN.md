@@ -30,11 +30,14 @@ fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、
 也不声称生产就绪。
 
 当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、官方 SWE-bench 报告导入、
-等预算实验臂、冻结 final 访问控制与确定性对比报告。面试规模协议包含 2 个不计分校准任务、
-8 个冻结 RepoAegis 任务，以及在预先声明的 4 个任务上运行的同模型同预算 direct baseline，
-总费用硬上限为 20 元。第一次官方校准未解决目标问题，但保住了 5/5 个回归测试；该负结果与后续
-校准费用均被保留，不冒充正式分数。详见[固定子集协议](evaluation/swebench/README.md)
-和[三臂大规模评测教程](docs/operations/real-evaluation.md)。
+等预算实验臂、冻结 final 访问控制与确定性对比报告。8 个 SWE-bench Verified 任务在评测前预先
+冻结，且未用于开发调参。RepoAegis 生成 4 个预测，官方 SWE-bench 4.1.0 Docker harness 判定其中
+3 个 resolved；4 个生成失败仍计入分母，因此严格结果是 **3/8（37.5%）**。正式 holdout 共记录
+387,775 个模型 token：179,328 个 cache-hit input、184,636 个 cache-miss input 和 23,811 个
+output token。
+该固定小样本不支持统计显著或自动晋升结论。详见[固定子集协议](evaluation/swebench/README.md)、
+[脱敏结果](docs/evidence/swebench/holdout-v2-summary.json)和
+[三臂大规模评测教程](docs/operations/real-evaluation.md)。
 
 ## 运行演示
 
@@ -117,23 +120,15 @@ AegisEvo 与 RepoAegis 构成一条受治理的流水线。RepoAegis 是仓库�
 评测与晋升平台。AegisEvo 绝不维护第二套编码 Agent——它通过版本化、内容寻址的 target pack
 驱动固定版本的 RepoAegis 运行时。
 
-```mermaid
-flowchart LR
-    RA[RepoAegis runtime] -->|exports immutable| TP[Target pack / v2]
-    TP --> AE[AegisEvo search + evaluation]
-    AE -->|equal-budget generation| RA
-    RA -->|patch + runtime evidence| Official[Official SWE-bench harness]
-    Official -->|structured verdict| AE
-    AE -->|aggregate + gates| Report[Report]
-    Report -->|human approval| Promotion[Controlled Promotion]
-```
+![AegisEvo 证据与晋升治理](docs/diagrams/aegisevo-promotion-governance.png)
 
 - **RepoAegis** 执行真实仓库任务：物化固定 commit -> 计划 -> 审批 -> 补丁 -> 容器验证 -> 审查 ->
   commit/push -> 草稿 PR。
 - **Target pack** 冻结 RepoAegis commit、运行时源码、镜像与策略摘要
-  （`repoaegis-target-pack/v2`）；独立的 SWE-bench 协议再绑定任务 ID、模型、seed 与成本策略。
+  （`repoaegis-target-pack/v2`）；独立的 SWE-bench 协议再绑定任务 ID、模型、编排元数据与 token
+  记账策略。
 - **AegisEvo** 通过版本化 `repoaegis-http-v1` 适配器消费 target pack，运行等预算的 baseline /
-  random / evolution 搜索，并报告 resolution、安全、成本与延迟证据（`evaluation-observation/v1`）。
+  random / evolution 搜索，并报告 resolution、安全、用量与延迟证据（`evaluation-observation/v1`）。
 - **受控晋升** 要求绝对质量、统计显著、零安全回归、预算合规与人工审批。新的 RepoAegis 发布创建
   新的 target pack，而不是覆盖旧包。当前面试规模子集只提供方向性证据，不触发该晋升门禁。
 
@@ -141,7 +136,7 @@ flowchart LR
 
 | RepoAegis | Target pack | AegisEvo | 契约 |
 |---|---|---|---|
-| `0.1.0`（当前 main） | `repoaegis-target-pack/v2`（`repoaegis-v2`） | `0.1.0`（当前 main） | `repoaegis-http-v1` 适配器 + `evaluation-observation/v1` |
+| `978d24e`（评测版本） | `repoaegis-target-pack/v2`（`repoaegis-v2`） | `ed1f445`（评测版本） | `repoaegis-http-v1` 适配器 + `evaluation-observation/v1` |
 
 跨语言摘要校验与真实联合演示只验证运行时兼容性：AegisEvo 能驱动真实 RepoAegis 任务到
 `completed`。该历史演示不证明任务已解决；只有官方 verifier 报告可以建立 `resolved`。控制面见

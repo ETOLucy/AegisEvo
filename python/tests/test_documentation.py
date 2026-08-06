@@ -20,6 +20,10 @@ README = REPOSITORY_ROOT / "README.md"
 ARCHITECTURE = REPOSITORY_ROOT / "docs" / "architecture.md"
 REAL_EVALUATION = REPOSITORY_ROOT / "docs" / "operations" / "real-evaluation.md"
 EVIDENCE = REPOSITORY_ROOT / "docs" / "evidence" / "phase-1a-demo.json"
+SWEBENCH_EVIDENCE = (
+    REPOSITORY_ROOT / "docs" / "evidence" / "swebench" / "holdout-v2-summary.json"
+)
+SWEBENCH_PROTOCOL = REPOSITORY_ROOT / "evaluation" / "swebench" / "protocol.json"
 THREAT_MODEL = REPOSITORY_ROOT / "docs" / "threat-model.md"
 README_ZH = REPOSITORY_ROOT / "README.zh-CN.md"
 CHECK_DOCS = REPOSITORY_ROOT / "scripts" / "check_docs.py"
@@ -143,6 +147,45 @@ def test_readme_identity_metrics_and_limitations_match_evidence() -> None:
     assert "durable flow additionally needs PostgreSQL" in readme
     assert "does not measure model-quality improvement" in readme
     assert "does not" in readme and "claim production readiness" in readme
+
+
+def test_swebench_summary_keeps_all_frozen_tasks_in_the_denominator() -> None:
+    evidence = json.loads(SWEBENCH_EVIDENCE.read_text(encoding="utf-8"))
+    generation = evidence["generation_outcomes"]
+    harness = evidence["official_harness"]
+    result = evidence["strict_result"]
+    cases = evidence["cases"]
+
+    assert evidence["now_consumed"] is True
+    assert len(cases) == generation["frozen_tasks"] == result["total"] == 8
+    assert len({case["instance_id"] for case in cases}) == 8
+    assert generation["predictions_generated"] + generation["generation_failures"] == 8
+    assert harness["submitted_predictions"] == generation["predictions_generated"] == 4
+    assert result["resolved"] == harness["resolved_predictions"] == 3
+    assert result["resolved_rate"] == result["resolved"] / result["total"]
+
+    usage = evidence["usage"]
+    assert usage["total_tokens"] == sum(
+        usage[field]
+        for field in (
+            "cache_hit_input_tokens",
+            "cache_miss_input_tokens",
+            "output_tokens",
+        )
+    )
+    assert not any("cny" in key.lower() for key in usage)
+
+
+def test_public_swebench_protocol_redacts_monetary_values() -> None:
+    protocol = json.loads(SWEBENCH_PROTOCOL.read_text(encoding="utf-8"))
+    publication = protocol["publication_view"]
+
+    assert publication["source_protocol_digest"] == protocol["protocol_digest"]
+    assert publication["redacted_fields"]
+    serialized = json.dumps(protocol, sort_keys=True)
+    assert '"maximum_spend_cny"' not in serialized
+    assert '"per_task_budget_cny"' not in serialized
+    assert '"rates_cny_per_million"' not in serialized
 
 
 def test_architecture_matches_implemented_workspace_and_ownership_boundary() -> None:
