@@ -110,7 +110,7 @@ fn leased_job() -> LeasedJob {
 }
 
 #[tokio::test]
-async fn adapter_harness_runs_case_to_completed_observation() {
+async fn adapter_harness_records_runtime_completion_without_claiming_official_resolution() {
     let runner = RepoAegisHarnessRunner::new(
         FakeAdapter { fail_create: false },
         "ETOLucy/RepoAegis",
@@ -137,13 +137,19 @@ async fn adapter_harness_runs_case_to_completed_observation() {
     let observation: EvaluationObservationV1 = runner.evaluate_job(&job).await.expect("evaluate");
 
     assert_eq!(observation.case_id, "case-1");
-    assert_eq!(observation.task_score, 1.0);
+    assert_eq!(observation.task_score, 0.0);
     assert!(
         observation
             .verifier_results
-            .get("resolution")
+            .get("runtime_completed")
             .copied()
             .unwrap_or(false)
+    );
+    assert!(!observation.verifier_results.contains_key("official"));
+    assert!(
+        !observation
+            .verifier_results
+            .contains_key("official_verifier_passed")
     );
     assert!(observation.failure.is_none());
     assert_eq!(observation.evaluator_id, "repoaegis-runtime-adapter");
