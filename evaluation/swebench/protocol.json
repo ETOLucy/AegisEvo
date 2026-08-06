@@ -1,0 +1,78 @@
+{
+  "arms": {
+    "baseline": {
+      "generation_seed": 23,
+      "per_task_budget_cny": "1"
+    },
+    "candidate": {
+      "generation_seed": 23,
+      "per_task_budget_cny": "1"
+    }
+  },
+  "authority": "official-swebench-docker-harness",
+  "cost_rates_cny_per_million": {
+    "cache_hit_input": "0.028",
+    "cache_miss_input": "0.14",
+    "output": "0.28"
+  },
+  "dataset": "SWE-bench/SWE-bench_Verified",
+  "maximum_call_cost_cny": "0.5",
+  "maximum_spend_cny": "50",
+  "model_revision": "deepseek-v4-flash@2026-08-06",
+  "protocol_digest": "sha256:575bbe474a8fc03b7aff1810692b41bda4ffbcbde4753e12fe1d3c3dd20fd841",
+  "repoaegis_commit": "c51ddaf7a91d5a31be5368c8a623755ed43f3401",
+  "schema_version": "swebench-protocol/v1",
+  "selection_seed": 17,
+  "split": "test",
+  "target_pack_digest": "sha256:1d77dc20dbbe7ba8f1ea69e04ab8df215dff5b2cd0a7702f6d5a28daa4c7928a",
+  "task_roles": {
+    "calibration": [
+      "sphinx-doc__sphinx-8548",
+      "matplotlib__matplotlib-22871"
+    ],
+    "development": [
+      "django__django-12406",
+      "django__django-11066",
+      "django__django-15987",
+      "matplotlib__matplotlib-25960",
+      "matplotlib__matplotlib-26208",
+      "django__django-17084",
+      "scikit-learn__scikit-learn-15100",
+      "mwaskom__seaborn-3069",
+      "sympy__sympy-23262",
+      "django__django-12308"
+    ],
+    "frozen": [
+      "psf__requests-1142",
+      "django__django-10999",
+      "django__django-13964",
+      "sphinx-doc__sphinx-9320",
+      "sympy__sympy-23824",
+      "sphinx-doc__sphinx-9229",
+      "sympy__sympy-20590",
+      "django__django-13279",
+      "pydata__xarray-4966",
+      "django__django-12304",
+      "sympy__sympy-15349",
+      "sympy__sympy-12096",
+      "django__django-12419",
+      "sphinx-doc__sphinx-10323",
+      "django__django-16899",
+      "django__django-13417",
+      "pylint-dev__pylint-4661",
+      "django__django-11964",
+      "astropy__astropy-14309",
+      "django__django-13810",
+      "django__django-12193",
+      "pytest-dev__pytest-10051",
+      "scikit-learn__scikit-learn-10908",
+      "django__django-16333",
+      "pallets__flask-5014",
+      "django__django-15525",
+      "sympy__sympy-13878",
+      "django__django-15851",
+      "django__django-13807",
+      "django__django-14493"
+    ]
+  }
+}
