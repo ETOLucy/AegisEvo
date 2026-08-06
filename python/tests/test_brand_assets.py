@@ -1,7 +1,8 @@
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from scripts.build_brand_assets import CARBON, build, render_social_preview
+from scripts.build_brand_assets import CARBON, build, render_mark, render_social_preview
 from scripts.validate_logo_assets import validate
 
 ROOT = Path(__file__).parents[2]
@@ -51,3 +52,14 @@ def test_validator_rejects_external_svg_reference(tmp_path: Path) -> None:
 
     assert any("forbidden SVG element" in error for error in errors)
     assert any("external or embedded reference" in error for error in errors)
+
+
+def test_seed_is_closed_and_has_no_connector_protrusion() -> None:
+    root = ET.parse(ROOT / "docs" / "aegisevo-mark.svg").getroot()
+    paths = [element for element in root if element.tag.endswith("path")]
+    assert paths
+    assert all(path.attrib["d"].rstrip().endswith("Z") for path in paths)
+
+    mark = render_mark(240, small=False)
+    offset = (145 * mark.width + 110) * 4
+    assert tuple(mark.pixels[offset : offset + 4]) != CARBON

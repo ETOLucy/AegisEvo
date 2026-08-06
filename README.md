@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-lockup-dark.svg">
-    <img src="docs/aegisevo-lockup.svg" width="480" alt="AegisEvo paired-wing seed logo and wordmark">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/aegisevo-mark-reversed.svg">
+    <img src="docs/aegisevo-mark.svg" width="112" alt="AegisEvo paired-wing seed mark">
   </picture>
 </p>
 
@@ -14,11 +14,7 @@
 </p>
 
 <p align="center">
-  <strong>AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators</strong>
-</p>
-
-<p align="center">
-  A governed platform for evolving agent harnesses, skills, code, and evaluators through sandboxed, benchmark-gated search.
+  Governed agent evolution and evaluation through sandboxed, benchmark-gated search.
 </p>
 
 ## Phase 1B
@@ -134,16 +130,18 @@ pack.
 flowchart LR
     RA[RepoAegis runtime] -->|exports immutable| TP[Target pack / v2]
     TP --> AE[AegisEvo search + evaluation]
-    AE -->|equal-budget candidate runs| RA
-    RA -->|resolution + evidence| AE
+    AE -->|equal-budget generation| RA
+    RA -->|patch + runtime evidence| Official[Official SWE-bench harness]
+    Official -->|structured verdict| AE
     AE -->|aggregate + gates| Report[Report]
     Report -->|human approval| Promotion[Controlled Promotion]
 ```
 
 - **RepoAegis** executes real repository tasks: materialize the pinned commit -> plan -> approve ->
   patch -> container verification -> review -> commit/push -> draft PR.
-- **Target pack** freezes the RepoAegis commit, runtime contract, candidate mapping, baseline
-  genome, images, evaluator, benchmark, tools, and policy digests (`repoaegis-target-pack/v2`).
+- **Target pack** freezes the RepoAegis commit, runtime source, images, and policy digests
+  (`repoaegis-target-pack/v2`). The separate SWE-bench protocol binds task IDs, model, seed, and
+  cost policy.
 - **AegisEvo** consumes the target pack through the versioned `repoaegis-http-v1` adapter, runs
   equal-budget baseline / random / evolution search, and reports resolution, safety, cost, and
   latency evidence (`evaluation-observation/v1`).
@@ -157,8 +155,9 @@ flowchart LR
 |---|---|---|---|
 | `0.1.0` (current main) | `repoaegis-target-pack/v2` (`repoaegis-v2`) | `0.1.0` (current main) | `repoaegis-http-v1` adapter + `evaluation-observation/v1` |
 
-Cross-language digest checks and the live joint demo (AegisEvo drives a real RepoAegis task to
-`completed` with `resolution=true`) verify this compatibility. See
+Cross-language digest checks and the live joint demo verify runtime compatibility: AegisEvo drives
+a real RepoAegis task to `completed`. That historical demo did not prove task resolution; only an
+official verifier report may establish `resolved`. See
 [RepoAegis](https://github.com/ETOLucy/RepoAegis) for the control plane.
 
 ## Security And License

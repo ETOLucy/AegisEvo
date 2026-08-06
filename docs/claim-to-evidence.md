@@ -25,7 +25,7 @@ search CLI, hidden-validation, and documentation changes.
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
 | AegisEvo evaluates immutable RepoAegis target packs | `TargetPackV2` imports `repoaegis-target-pack/v2` and recomputes the content-addressed digest; RepoAegis exports it via `target_pack.build_target_pack` | domain `tests/target_pack.rs` (6 tests) + RepoAegis `test_target_pack.py` (4 tests) + cross-language digest check | container-run Rust tests; Python-generated pack parsed and verified in Rust | **Verified** import/export and digest verification |
-| Harness invokes the real pinned RepoAegis runtime | `RepoAegisHarnessRunner` drives the real RepoAegis API through `RepoAegisAdapter` (create task, poll, approve, collect result) instead of a second action loop | `tests/repoaegis_harness.rs` (2 tests) + `tests/repoaegis_adapter.rs` (contract test) | **Verified 2026-08-06**: live joint demo (`repoaegis_demo`) drove a real RepoAegis task to `completed`; observation `resolution=true`, `task_score=1.0`, `failure=null` at `examples-output/repoaegis-live-demo.json` | **Verified** adapter-driven live joint demo |
+| Harness invokes the real pinned RepoAegis runtime | `RepoAegisHarnessRunner` drives the real RepoAegis API through `RepoAegisAdapter` (create task, poll, approve, collect result) instead of a second action loop | `tests/repoaegis_harness.rs` (2 tests) + `tests/repoaegis_adapter.rs` (contract test) | live joint demo drove a real RepoAegis task to runtime `completed` | **Verified runtime adapter boundary**; the historical runtime-to-resolution and full-score mapping was invalidated |
 | RepoAegis source is not copied or read from mutable main | source is not vendored | publication checks | none | **Partial**; immutable pack/runtime checkout contract still absent |
 | Candidate mapping covers only allowed RepoAegis runtime knobs | candidate genome has broad fields | schema tests | none | **Missing** target-pack candidate mapping validation |
 
@@ -34,7 +34,7 @@ search CLI, hidden-validation, and documentation changes.
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
 | Live evaluation is container isolated | `ProcessSandbox` and `RepositorySandbox` execute host processes | sandbox tests | container-run focused tests (2026-08-05) | **Partial**; digest image, non-root, read-only root, offline, cap-drop, resource limits still need a real nested sandbox run via RepoAegis |
-| Official benchmark oracle decides correctness | manifest adapter runs declared tests and gold validation | benchmark tests | schema fixture only | **Partial**; real pinned sources and tasks absent |
+| Official benchmark oracle decides correctness | official SWE-bench structured reports are imported by `scripts/import_swebench_report.py`; runtime completion cannot set score | Python importer and comparison tests | official harness package pinned locally; paid predictions and reports pending | **Partial**; authority boundary is proven, real verdicts are not yet available |
 | Final payload is inaccessible before frozen authorization | frozen protocol, role checks, and authorization-order regression | frozen/CLI tests | focused local evidence | **Proven** at current adapter boundary |
 | Timeout covers materialization, model, tools, and verification | Harness wraps the full evaluation future | timeout tests | focused local evidence | **Proven** for current Harness; must be retained by RepoAegis adapter |
 | Published evidence excludes credentials and connection metadata | typed observations, redaction, publication scanners | Rust/Python privacy tests | documentation checks | **Proven** contract, pending final evidence scan |
@@ -62,10 +62,10 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| Calibration runs 1-5 genuine tasks | CLI enforces count; credentials permitted for bounded calibration | CLI tests | container-run tests | **Missing external data**; genuine manifest/source checkout still absent |
-| Development uses 20-50 unique tasks with paired arms | CLI count and pairing exist | CLI/report/search tests | no genuine task set | **Missing external data and generation/runtime wiring** |
+| Calibration runs two genuine Verified tasks | committed `evaluation/swebench/protocol.json` freezes IDs, model alias, rates, and hard limit | deterministic protocol tests | source checkouts cached; model credentials are absent and API spend is CNY 0 | **Blocked on model credentials**, not reported as a result |
+| Development uses 10 unique tasks, disjoint from frozen evaluation | repository-stratified protocol and sanitized Agent task export | protocol and leakage tests | task IDs frozen; no paid generation yet | **Partial**; generation wiring exists in RepoAegis, outcomes pending |
 | Hidden validation selects the incumbent without final leakage | hidden-validation CLI work is currently uncommitted | help/documentation tests in progress | none | **Partial / uncommitted** |
-| Frozen final runs once on 100+ untouched tasks | FrozenProtocolV1 freeze digest and sealed-final authorization (f678eb8, 88a047d) | frozen/CLI tests | container-run tests (2026-08-05) | **Partial**; untouched set is external data |
+| Frozen final uses 30 untouched Verified tasks, with a cost-triggered floor of 20 | protocol digest `sha256:575bbe...fd841` freezes 30 IDs before paid calls; comparison counts the exact denominator | protocol, importer, and subset-comparison tests | no frozen outcome exists yet | **Partial**; intentionally a directional fixed-subset result, not a leaderboard score or significance claim |
 | Deterministic fixture is clearly separated from quality evidence | README labels fixture limitations | documentation tests | committed fixture report | **Proven** documentation boundary |
 
 ## Repository Identity and Release

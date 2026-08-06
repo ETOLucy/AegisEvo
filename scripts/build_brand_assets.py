@@ -122,10 +122,6 @@ SMALL_SEED = curved_polygon(
         ((99, 215), (93, 202), (94, 182)),
     ],
 )
-LEFT_CONNECTOR = [(105, 157), *cubic((105, 157), (110, 145), (115, 132), (120, 116))]
-RIGHT_CONNECTOR = [(135, 157), *cubic((135, 157), (130, 145), (125, 132), (120, 116))]
-
-
 @dataclass
 class Canvas:
     width: int
@@ -221,8 +217,6 @@ def draw_mark(
     canvas.fill_polygon(transform(LEFT_OPENING, x, y, scale), background)
     canvas.fill_polygon(transform(RIGHT_WING, x, y, scale), right_color)
     canvas.fill_polygon(transform(RIGHT_OPENING, x, y, scale), background)
-    canvas.polyline(transform(LEFT_CONNECTOR, x, y, scale), 7 * scale, seed_color)
-    canvas.polyline(transform(RIGHT_CONNECTOR, x, y, scale), 7 * scale, seed_color)
     canvas.fill_polygon(transform(SEED, x, y, scale), seed_color)
 
 
