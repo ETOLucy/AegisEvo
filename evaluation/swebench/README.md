@@ -12,10 +12,10 @@ tasks; RepoAegis runs all 8. RepoAegis may read only `instance_id`, `repo`, `bas
 
 ## Frozen boundaries
 
-- Protocol digest: `sha256:6bc71583dc810e6de7e505d9e8b8de7ec97287651043e2812cb264d233427881`
-- RepoAegis commit: `c1eebf534c11254c94a6d39f5cd4c6d86e0bd1ff`
+- Protocol digest: `sha256:eca3232a095c58bdf7dfe6bc189bf0786b000e9e7c0227a670b2a58bd1d9c74e`
+- RepoAegis commit: `dc39ef9d7d53b6b5643a51f471e8a89be4bb00c0`
 - RepoAegis target-pack digest:
-  `sha256:c292eec054d33ff9f198072bf34e57ec231d2b01b53bdc86e6394f340ee37610`
+  `sha256:fd23ca75175f157538eaaa7570449265d973602597737dc27b358ea4f324b5d4`
 - Hard stop: CNY 20 across calibration, candidate, and baseline calls
 - Both arms bind `deepseek-v4-flash@2026-08-06`, generation seed 23, `chat-json` transport,
   explicitly non-thinking generation, and CNY 1 per-task ceilings.
