@@ -62,6 +62,8 @@ cargo run -p aegisevo-cli -- contracts export --output generated-contracts
 
 ## Architecture
 
+![AegisEvo durable control plane](docs/diagrams/aegisevo-control-plane.png)
+
 Phase 1A separates the Rust decision kernel from the Python evaluator contract:
 
 - `aegisevo-domain` owns candidate identity, structured patches, lineage, archive admission,
@@ -76,7 +78,11 @@ Phase 1A separates the Rust decision kernel from the Python evaluator contract:
 - `aegisevo_evaluator` validates the same wire contract with strict Pydantic models.
 
 See [the architecture guide](docs/architecture.md) for ownership boundaries, data flow, and
-explicitly unimplemented components.
+explicitly unimplemented components. The separate
+[promotion-governance diagram](docs/diagrams/aegisevo-promotion-governance.png) traces the
+evidence, safety, budget, approval, canary, active, and rollback gates. Editable sources are
+checked in for both the [control-plane](docs/diagrams/aegisevo-control-plane.excalidraw) and
+[promotion](docs/diagrams/aegisevo-promotion-governance.excalidraw) views.
 
 ## Reproducibility Evidence
 

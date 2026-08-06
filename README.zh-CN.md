@@ -53,6 +53,8 @@ cargo run -p aegisevo-cli -- contracts export --output generated-contracts
 
 ## 架构
 
+![AegisEvo 持久化控制面](docs/diagrams/aegisevo-control-plane.png)
+
 Phase 1A 把 Rust 决策内核与 Python 评测器契约分离：
 
 - `aegisevo-domain` 拥有候选身份、结构化补丁、lineage、归档准入、统计、晋升与确定性实验。
@@ -64,7 +66,11 @@ Phase 1A 把 Rust 决策内核与 Python 评测器契约分离：
 - `aegisevo-worker` 拥有确定性 fixture 评测与带 fencing 租约的有界在线 harness。
 - `aegisevo_evaluator` 用严格 Pydantic 模型验证同一线上契约。
 
-所有权边界、数据流与显式未实现组件见[架构指南](docs/architecture.md)。
+所有权边界、数据流与显式未实现组件见[架构指南](docs/architecture.md)。另见
+[晋升治理图](docs/diagrams/aegisevo-promotion-governance.png)，其中串起证据、安全、预算、
+人工审批、canary、active 与 rollback 门禁。两张图均保留可编辑源文件：
+[控制面](docs/diagrams/aegisevo-control-plane.excalidraw)与
+[晋升治理](docs/diagrams/aegisevo-promotion-governance.excalidraw)。
 
 ## 可复现性证据
 
