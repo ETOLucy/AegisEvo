@@ -36,12 +36,12 @@
   "maximum_spend_cny": "50",
   "model_api_style": "chat-json",
   "model_revision": "deepseek-v4-flash@2026-08-06",
-  "protocol_digest": "sha256:062f20a3c310abd58a3bc7077462c1dceed19fd5b696bf31cada287eda44ae68",
-  "repoaegis_commit": "0a36ba2a41fd01a46895503bf6eb2211def3b264",
+  "protocol_digest": "sha256:7275d4a69551a7bad8b40abd124d3a976e94623354b41c209eb494f8dc65c7ff",
+  "repoaegis_commit": "26bd4720b4d04f8f7df27dfff70a4e79432d3508",
   "schema_version": "swebench-protocol/v1",
   "selection_seed": 17,
   "split": "test",
-  "target_pack_digest": "sha256:65b7739ef249ebdbc7fc382652cd570d38eb57fb89d2e559beeb7a20671c57f0",
+  "target_pack_digest": "sha256:4003eb5eab187c31479d18ae90c647565c222f9690dee1cf82b1801d9e99c93f",
   "task_roles": {
     "calibration": [
       "sphinx-doc__sphinx-8548",
