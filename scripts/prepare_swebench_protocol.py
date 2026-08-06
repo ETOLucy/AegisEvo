@@ -43,6 +43,7 @@ def prepare_protocol(
     cache_hit_input_cny_per_million: str,
     cache_miss_input_cny_per_million: str,
     output_cny_per_million: str,
+    model_api_style: str = "chat-json",
 ) -> dict[str, Any]:
     requested = calibration_count + development_count + frozen_count
     if min(calibration_count, development_count, frozen_count) < 1:
@@ -85,6 +86,7 @@ def prepare_protocol(
         "repoaegis_commit": _hex_commit(repoaegis_commit),
         "target_pack_digest": _canonical_digest(target_pack_digest),
         "model_revision": _text(model_revision, "model revision"),
+        "model_api_style": _model_api_style(model_api_style),
         "arms": {
             "baseline": {
                 "status": "ready",
@@ -222,6 +224,12 @@ def _canonical_digest(value: str) -> str:
     return value
 
 
+def _model_api_style(value: str) -> str:
+    if value not in {"responses", "chat-json"}:
+        raise ValueError("model API style must be responses or chat-json")
+    return value
+
+
 def _positive_decimal_text(value: str) -> str:
     from decimal import Decimal, InvalidOperation
 
@@ -305,6 +313,11 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--repoaegis-commit", required=True)
     parser.add_argument("--target-pack-digest", required=True)
     parser.add_argument("--model-revision", required=True)
+    parser.add_argument(
+        "--model-api-style",
+        choices=("responses", "chat-json"),
+        default="chat-json",
+    )
     parser.add_argument("--maximum-spend-cny", required=True)
     parser.add_argument("--generation-seed", type=int, required=True)
     parser.add_argument("--per-task-budget-cny", required=True)
@@ -327,6 +340,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
         repoaegis_commit=args.repoaegis_commit,
         target_pack_digest=args.target_pack_digest,
         model_revision=args.model_revision,
+        model_api_style=args.model_api_style,
         maximum_spend_cny=args.maximum_spend_cny,
         generation_seed=args.generation_seed,
         per_task_budget_cny=args.per_task_budget_cny,

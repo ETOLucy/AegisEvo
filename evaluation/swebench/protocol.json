@@ -34,13 +34,14 @@
   "dataset": "SWE-bench/SWE-bench_Verified",
   "maximum_call_cost_cny": "0.5",
   "maximum_spend_cny": "50",
+  "model_api_style": "chat-json",
   "model_revision": "deepseek-v4-flash@2026-08-06",
-  "protocol_digest": "sha256:f59b1f72922bb4772a7782b5d061a997addd037eec435a4cc7d74b0fda9afe89",
-  "repoaegis_commit": "e42301eb9a9979b6816a7f052dbdb061e89cb73e",
+  "protocol_digest": "sha256:f1a97b1cbf3eb013802b907f33958d0ad131ae8374b2cf980e60415bb2a593d5",
+  "repoaegis_commit": "94f649cf5e4c9964db4a95673bd42932526f955f",
   "schema_version": "swebench-protocol/v1",
   "selection_seed": 17,
   "split": "test",
-  "target_pack_digest": "sha256:369faa135627eede959dee71c668d4fccccfcd728d252fc4e8898893974192ef",
+  "target_pack_digest": "sha256:3722e8dee705679982fe262c654096d9aed0c5a7761fa6831ed53a2be5902d57",
   "task_roles": {
     "calibration": [
       "sphinx-doc__sphinx-8548",

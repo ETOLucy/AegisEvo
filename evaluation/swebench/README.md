@@ -10,18 +10,19 @@ read only `instance_id`, `repo`, `base_commit`, and `problem_statement`. The off
 
 ## Frozen boundaries
 
-- Protocol digest: `sha256:f59b1f72922bb4772a7782b5d061a997addd037eec435a4cc7d74b0fda9afe89`
-- RepoAegis commit: `e42301eb9a9979b6816a7f052dbdb061e89cb73e`
+- Protocol digest: `sha256:f1a97b1cbf3eb013802b907f33958d0ad131ae8374b2cf980e60415bb2a593d5`
+- RepoAegis commit: `94f649cf5e4c9964db4a95673bd42932526f955f`
 - RepoAegis target-pack digest:
-  `sha256:369faa135627eede959dee71c668d4fccccfcd728d252fc4e8898893974192ef`
+  `sha256:3722e8dee705679982fe262c654096d9aed0c5a7761fa6831ed53a2be5902d57`
 - Target spend: CNY 35; hard stop: CNY 50
-- Baseline and candidate use the same task IDs, generation seed, model revision, and per-task
-  budget.
+- Baseline and candidate use the same task IDs, generation seed, model revision, `chat-json`
+  transport, explicitly non-thinking generation, and per-task budget.
 
 The baseline freezes the four RepoAegis generation ceilings and their canonical digest. The
 candidate is deliberately `pending_development_analysis`; `finalize_swebench_candidate.py` accepts
 exactly one predeclared ceiling change and binds the development-evidence digest and rationale.
-RepoAegis refuses to run a pending arm or a configuration with a mismatched digest.
+RepoAegis refuses to run a pending arm, an unbound model API style, or a configuration with a
+mismatched digest.
 
 On 2026-08-06, the provider model endpoint returned `deepseek-v4-flash` and a 102-token smoke
 request returned the same model name. The official pricing page listed CNY 0.02/1/2 per million

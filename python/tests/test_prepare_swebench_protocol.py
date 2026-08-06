@@ -99,6 +99,7 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
         ],
     }
     assert first_protocol["maximum_call_cost_cny"] == "0.25"
+    assert first_protocol["model_api_style"] == "chat-json"
     assert first_protocol["cost_rates_cny_per_million"] == {
         "cache_hit_input": "0.028",
         "cache_miss_input": "0.14",
