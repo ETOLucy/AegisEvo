@@ -68,8 +68,8 @@
     },
     "timezone": "Asia/Shanghai"
   },
-  "protocol_digest": "sha256:eca3232a095c58bdf7dfe6bc189bf0786b000e9e7c0227a670b2a58bd1d9c74e",
-  "repoaegis_commit": "dc39ef9d7d53b6b5643a51f471e8a89be4bb00c0",
+  "protocol_digest": "sha256:e7ac8c0a757f5868bafa3e96ac4b7ac04dc8c4e96e9f590396c087f606b95f25",
+  "repoaegis_commit": "33dfbc38bcda80bc58677607b877fbb816c6e627",
   "schema_version": "swebench-protocol/v1",
   "selection_seed": 17,
   "split": "test",
@@ -77,7 +77,7 @@
     "enabled": false,
     "reason": "sample_too_small"
   },
-  "target_pack_digest": "sha256:fd23ca75175f157538eaaa7570449265d973602597737dc27b358ea4f324b5d4",
+  "target_pack_digest": "sha256:a14fe5fd1bbdf1a7f89b2906b4ffddb62eb9856213a277c49c72119894c93d6d",
   "task_roles": {
     "calibration": [
       "sphinx-doc__sphinx-8548",
