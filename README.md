@@ -34,13 +34,12 @@ Phase 1B does not measure model-quality improvement, call a live model, evolve e
 populations, modify model weights, or claim production readiness.
 
 The current branch also contains a provider-neutral live-model gateway, a structured single-agent
-harness, strict local Multi-SWE-bench manifests, equal-budget experiment arms, frozen-final access
-controls, and deterministic comparative reporting. No real benchmark score is committed because
-the checkout has neither sufficient benchmark manifests nor matching pinned source checkouts. See the
-[detailed real-evaluation tutorial](docs/operations/real-evaluation.md), which covers local dataset
-layout, gold validation, equal-budget calibration and development, automatic freeze preparation,
-structured candidate pools, paired successive halving, hidden validation, final authorization,
-reporting, reruns, and privacy-safe publication.
+harness, official SWE-bench report import, equal-budget experiment arms, frozen-final access
+controls, and deterministic comparative reporting. A fixed 2/10/30 SWE-bench Verified protocol is
+committed and calibration source checkouts are cached locally. No real benchmark score is committed
+because model credentials have not been supplied and paid spend remains CNY 0. The selected model
+alias and rates must be confirmed before calibration. See the [fixed-subset protocol](evaluation/swebench/README.md)
+and the [larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
 
 ## Run The Demo
 

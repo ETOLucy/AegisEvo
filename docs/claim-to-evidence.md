@@ -27,7 +27,7 @@ search CLI, hidden-validation, and documentation changes.
 | AegisEvo evaluates immutable RepoAegis target packs | `TargetPackV2` imports `repoaegis-target-pack/v2` and recomputes the content-addressed digest; RepoAegis exports it via `target_pack.build_target_pack` | domain `tests/target_pack.rs` (6 tests) + RepoAegis `test_target_pack.py` (4 tests) + cross-language digest check | container-run Rust tests; Python-generated pack parsed and verified in Rust | **Verified** import/export and digest verification |
 | Harness invokes the real pinned RepoAegis runtime | `RepoAegisHarnessRunner` drives the real RepoAegis API through `RepoAegisAdapter` (create task, poll, approve, collect result) instead of a second action loop | `tests/repoaegis_harness.rs` (2 tests) + `tests/repoaegis_adapter.rs` (contract test) | live joint demo drove a real RepoAegis task to runtime `completed` | **Verified runtime adapter boundary**; the historical runtime-to-resolution and full-score mapping was invalidated |
 | RepoAegis source is not copied or read from mutable main | source is not vendored | publication checks | none | **Partial**; immutable pack/runtime checkout contract still absent |
-| Candidate mapping covers only allowed RepoAegis runtime knobs | candidate genome has broad fields | schema tests | none | **Missing** target-pack candidate mapping validation |
+| Official subset candidate changes only one allowed RepoAegis runtime knob | frozen baseline generation config plus `finalize_swebench_candidate.py`; RepoAegis validates the config digest before generation | protocol finalization tests + RepoAegis CLI tests | candidate intentionally remains pending until development evidence exists | **Proven bounded subset contract**; the broader genome-to-runtime mapping is still outside this experiment |
 
 ## Isolation and Evaluation Runtime
 
@@ -43,7 +43,7 @@ search CLI, hidden-validation, and documentation changes.
 
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
-| `candidate_count` equals candidates actually generated and run | strict supplied proposal pools and search scheduler exist; CLI integration is uncommitted | search-pool and search-runner tests | no real run | **Partial**; generation is not implemented and uncommitted CLI is not release evidence |
+| `candidate_count` equals candidates actually generated and run | committed strict proposal pools, search scheduler, and CLI integration | search-pool, search-runner, and CLI tests | deterministic fixture run only | **Proven accounting contract**; no live-model search result is claimed |
 | Random search generates equal-budget random mutations | equal-budget search scheduler and deterministic proposal pool (commits ba3efe7..c0a59a9) | search-pool, harness-search, search-runner tests | container-run tests (2026-08-05) | **Proven** deterministic generator and lineage evidence |
 | Evolution routes mutations from observed pathologies | `harness_search::mutation_target` routes FailurePathologyV1 to allowed genome roots (4ec7dcc) | harness_search tests (13) | container-run tests (2026-08-05) | **Proven** routing; real RepoAegis failures still external |
 | Successive halving allocates paired tasks and records eliminations | `harness_search::successive_halving` with equal first-round allocation and stable tie-breaking (4ec7dcc) | harness_search tests | container-run tests (2026-08-05) | **Proven** scheduling; real RepoAegis evaluation wiring still external |
@@ -54,9 +54,9 @@ search CLI, hidden-validation, and documentation changes.
 | Claim | Implementation | Automated test | Runtime evidence | Status / gap |
 |---|---|---|---|---|
 | Resolved means explicit official verifier pass | `ReportObservationV1.official_verifier_passed` gates `resolved_rate` and `unresolved_count`; ambiguity is rejected (pass requires positive score and no failure class); CLI conversion requires an explicit `official` verifier result | domain report tests (4 new) + CLI tests | container-run `cargo test --workspace` 2026-08-06 | **Proven** contract; real benchmark scores remain external |
-| Minimum effect and absolute quality/cost/latency/infrastructure thresholds are predeclared | pairwise config supports minimum effect; report hardcodes `0.0` | statistics tests | fixture | **Missing** protocol-bound threshold record |
-| Promotion requires absolute quality, zero safety regression, baseline significance, random support, pairing, no drift, and approval | promotion checks gate and approval references | domain/storage tests | fixture/local durable flow | **Missing** combined release gate and evidence binding |
-| Reports include paired uncertainty, safety, usage, latency, cost, infrastructure invalidations, and failures | comparative report aggregates most fields | report tests | no real report | **Partial**; resolved and threshold semantics need repair |
+| Official subset thresholds are predeclared | `compare_swebench_subset.py` binds +3 resolved, no safety regression, no infrastructure increase, and <=1.2x cost/resolved | paired subset comparison tests | no paid result yet | **Proven subset gate contract**; the generic evolution report retains separate thresholds |
+| Promotion binds report and approval evidence | `EvidenceChainV1`, promotion state machine, and subset gate decision | domain, storage, CLI, and subset tests | fixture/local durable flow | **Proven evidence-binding contract**; real candidate promotion awaits official reports and human approval |
+| Reports include official resolution, pairing, safety, usage, latency, cost, infrastructure invalidations, and failures | official importer plus generic and subset comparison reports | importer, report, and subset tests | deterministic fixtures only | **Proven report contracts**; no real quality result is claimed |
 
 ## Real Evaluation and Release Evidence
 
@@ -64,7 +64,7 @@ search CLI, hidden-validation, and documentation changes.
 |---|---|---|---|---|
 | Calibration runs two genuine Verified tasks | committed `evaluation/swebench/protocol.json` freezes IDs, model alias, rates, and hard limit | deterministic protocol tests | source checkouts cached; model credentials are absent and API spend is CNY 0 | **Blocked on model credentials**, not reported as a result |
 | Development uses 10 unique tasks, disjoint from frozen evaluation | repository-stratified protocol and sanitized Agent task export | protocol and leakage tests | task IDs frozen; no paid generation yet | **Partial**; generation wiring exists in RepoAegis, outcomes pending |
-| Hidden validation selects the incumbent without final leakage | hidden-validation CLI work is currently uncommitted | help/documentation tests in progress | none | **Partial / uncommitted** |
+| Hidden validation selects the incumbent without final leakage | committed `evaluation run --stage hidden-validation` role separation and frozen authorization | CLI, role, and documentation tests | deterministic/local evidence only | **Proven control boundary**; the low-cost SWE-bench protocol uses development plus one frozen comparison instead of a separate paid hidden fold |
 | Frozen final uses 30 untouched Verified tasks, with a cost-triggered floor of 20 | protocol digest `sha256:575bbe...fd841` freezes 30 IDs before paid calls; comparison counts the exact denominator | protocol, importer, and subset-comparison tests | no frozen outcome exists yet | **Partial**; intentionally a directional fixed-subset result, not a leaderboard score or significance claim |
 | Deterministic fixture is clearly separated from quality evidence | README labels fixture limitations | documentation tests | committed fixture report | **Proven** documentation boundary |
 
@@ -82,7 +82,9 @@ Data strategy, required inventory, and pollution limits are recorded in
 
 ## Completion Rule
 
-AegisEvo is not interview-ready until reasonable **Partial** and **Missing** items have code, tests,
-and runtime evidence, and the joint flow proves it evolves pinned RepoAegis rather than a private
-agent implementation. Missing benchmark data may block real scores, but it does not excuse missing
-runtime, isolation, baseline, statistics, promotion, documentation, or local release work.
+AegisEvo `v0.1` is complete at the local evaluation/governance boundary when immutable experiment
+identity, official-report authority, paired comparison, safety/cost gates, evidence binding, and
+human approval transitions pass. A paid benchmark result is a separate empirical claim: until it is
+run, the project may claim evaluation readiness and deterministic platform evidence, but not real
+model-quality improvement. Production scheduling, multi-region availability, and live release
+automation remain explicit non-goals.

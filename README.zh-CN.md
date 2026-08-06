@@ -29,12 +29,11 @@
 fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、不进化评测器种群、不修改模型权重、
 也不声称生产就绪。
 
-当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、严格的本地 Multi-SWE-bench
-清单、等预算实验臂、冻结 final 访问控制与确定性对比报告。仓库没有提交真实基准分数，因为
-检出既没有足够的基准清单，也没有匹配的固定源码检出。详见
-[真实评测教程](docs/operations/real-evaluation.md)，它覆盖本地数据集布局、gold 校验、
-等预算校准与开发、自动冻结准备、结构化候选池、配对逐次减半、隐藏验证、最终授权、报告、重跑
-与隐私安全发布。
+当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、官方 SWE-bench 报告导入、
+等预算实验臂、冻结 final 访问控制与确定性对比报告。仓库已冻结 2/10/30 个 SWE-bench Verified
+任务的协议，校准任务源码也已在本机缓存；尚未提交真实基准分数，是因为当前没有模型凭据，付费
+支出仍为 0 元。开始校准前必须确认实际模型别名与计价。详见[固定子集协议](evaluation/swebench/README.md)
+和[三臂大规模评测教程](docs/operations/real-evaluation.md)。
 
 ## 运行演示
 

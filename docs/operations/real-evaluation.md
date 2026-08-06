@@ -1,5 +1,10 @@
 # Harness-First Real Evaluation
 
+> This is the research-scale three-arm protocol. For the interview-budget run (2 calibration,
+> 10 development, 30 frozen with a CNY 50 hard stop), use
+> [`evaluation/swebench/README.md`](../../evaluation/swebench/README.md). The two protocols answer
+> different questions and their task counts or claims are not interchangeable.
+
 This protocol compares three equal-budget arms: a fixed `baseline`, equal-budget `random search`,
 and `AegisEvo` pathology-directed search. Calibration is not a quality result. It checks only that
 manifest validation, model calls, sandbox actions, scoring, usage accounting, and redaction form a

@@ -26,13 +26,8 @@ CHECK_DOCS = REPOSITORY_ROOT / "scripts" / "check_docs.py"
 CI_WORKFLOW = REPOSITORY_ROOT / ".github" / "workflows" / "ci.yml"
 API_FLOW_TEST = REPOSITORY_ROOT / "crates" / "aegisevo-api" / "tests" / "api_flow.rs"
 
-FULL_NAME = (
-    "AegisEvo: A Governed Co-Evolution Platform for Agent Harnesses, Skills, and Evaluators"
-)
-DESCRIPTION = (
-    "A governed platform for evolving agent harnesses, skills, code, and evaluators through "
-    "sandboxed, benchmark-gated search."
-)
+FULL_NAME = "AegisEvo"
+DESCRIPTION = "Governed agent evolution and evaluation through sandboxed, benchmark-gated search."
 
 
 def test_real_evaluation_guide_states_claim_boundaries_and_privacy() -> None:

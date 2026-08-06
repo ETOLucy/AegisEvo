@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 import pytest
+from scripts.finalize_swebench_candidate import finalize_candidate
 from scripts.prepare_swebench_protocol import prepare_protocol
 
 
@@ -75,9 +76,27 @@ def test_protocol_is_deterministic_disjoint_and_agent_safe(tmp_path: Path) -> No
     roles = first_protocol["task_roles"]
     all_ids = roles["calibration"] + roles["development"] + roles["frozen"]
     assert len(all_ids) == len(set(all_ids)) == 12
-    assert first_protocol["arms"] == {
-        "baseline": {"generation_seed": 23, "per_task_budget_cny": "1"},
-        "candidate": {"generation_seed": 23, "per_task_budget_cny": "1"},
+    baseline = first_protocol["arms"]["baseline"]
+    candidate = first_protocol["arms"]["candidate"]
+    assert baseline["status"] == "ready"
+    assert baseline["generation_config"] == {
+        "max_context_rounds": 1,
+        "max_context_tool_calls": 8,
+        "max_iterations": 3,
+        "max_patch_attempts": 2,
+    }
+    assert baseline["generation_config_digest"].startswith("sha256:")
+    assert candidate == {
+        "status": "pending_development_analysis",
+        "generation_seed": 23,
+        "per_task_budget_cny": "1",
+        "allowed_change_count": 1,
+        "allowed_generation_config_fields": [
+            "max_context_rounds",
+            "max_context_tool_calls",
+            "max_iterations",
+            "max_patch_attempts",
+        ],
     }
     assert first_protocol["maximum_call_cost_cny"] == "0.25"
     assert first_protocol["cost_rates_cny_per_million"] == {
@@ -230,3 +249,76 @@ def test_cli_rejects_dataset_payload_from_standard_output(tmp_path: Path) -> Non
     assert result.returncode == 0
     assert "Fix public issue" not in result.stdout
     assert "protocol_digest=sha256:" in result.stdout
+
+
+def test_candidate_finalization_changes_exactly_one_predeclared_field(tmp_path: Path) -> None:
+    protocol = prepare_protocol(
+        _instances(),
+        output_directory=tmp_path,
+        seed=17,
+        calibration_count=2,
+        development_count=4,
+        frozen_count=6,
+        repoaegis_commit="a" * 40,
+        target_pack_digest="sha256:" + "b" * 64,
+        model_revision="deepseek-chat@2026-08-06",
+        maximum_spend_cny="50",
+        generation_seed=23,
+        per_task_budget_cny="1",
+        maximum_call_cost_cny="0.25",
+        cache_hit_input_cny_per_million="0.028",
+        cache_miss_input_cny_per_million="0.14",
+        output_cny_per_million="0.28",
+    )
+
+    finalized = finalize_candidate(
+        protocol,
+        candidate_config={
+            "max_context_rounds": 2,
+            "max_context_tool_calls": 8,
+            "max_iterations": 3,
+            "max_patch_attempts": 2,
+        },
+        development_evidence_digest="sha256:" + "c" * 64,
+        change_rationale="Development failures were dominated by missing repository context.",
+    )
+
+    assert finalized["task_roles"] == protocol["task_roles"]
+    assert finalized["arms"]["candidate"]["status"] == "ready"
+    assert finalized["arms"]["candidate"]["generation_config"]["max_context_rounds"] == 2
+    assert finalized["arms"]["candidate"]["changed_fields"] == ["max_context_rounds"]
+    assert finalized["protocol_digest"] != protocol["protocol_digest"]
+
+
+def test_candidate_finalization_rejects_multiple_changes(tmp_path: Path) -> None:
+    protocol = prepare_protocol(
+        _instances(),
+        output_directory=tmp_path,
+        seed=17,
+        calibration_count=2,
+        development_count=4,
+        frozen_count=6,
+        repoaegis_commit="a" * 40,
+        target_pack_digest="sha256:" + "b" * 64,
+        model_revision="deepseek-chat@2026-08-06",
+        maximum_spend_cny="50",
+        generation_seed=23,
+        per_task_budget_cny="1",
+        maximum_call_cost_cny="0.25",
+        cache_hit_input_cny_per_million="0.028",
+        cache_miss_input_cny_per_million="0.14",
+        output_cny_per_million="0.28",
+    )
+
+    with pytest.raises(ValueError, match="exactly one"):
+        finalize_candidate(
+            protocol,
+            candidate_config={
+                "max_context_rounds": 2,
+                "max_context_tool_calls": 10,
+                "max_iterations": 3,
+                "max_patch_attempts": 2,
+            },
+            development_evidence_digest="sha256:" + "c" * 64,
+            change_rationale="Two changes are not a bounded candidate.",
+        )

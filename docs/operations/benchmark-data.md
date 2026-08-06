@@ -2,7 +2,12 @@
 
 This document is part of the honest accounting ledger for the formal evaluation. It records the
 decided data strategy, the exact data inventory still required, and the known pollution limits.
-Nothing here claims that evaluation is complete before real data exists.
+Nothing here claims that evaluation is complete before official reports exist.
+
+The repository now has two explicitly different tracks. The interview-budget track freezes a
+2-calibration / 10-development / 30-frozen `SWE-bench_Verified` subset and compares RepoAegis
+baseline with one bounded candidate. The research-scale track below keeps the older three-arm,
+100+-final design. Counts from one track must not be used to claim completion of the other.
 
 ## Decision: Public Benchmarks Only (Arms A + B)
 
@@ -60,8 +65,11 @@ Public benchmark content may appear in model pretraining data. This has concrete
 
 ## Status
 
-**Blocked on genuine data.** No formal calibration, development search, hidden validation, or final
-run may start before real manifests, pinned source checkouts, and an untouched final set exist.
-Missing data is an external input, not an implementation gap; all data-independent orchestration
-(qualification gate, official-verifier semantics, content-addressed evidence chain) is implemented
-and documented separately.
+**Interview-budget track: data ready, paid execution blocked on credentials.** The official 500-row
+Verified export is cached outside Git, task roles are frozen, Agent inputs are sanitized, and the
+two calibration repositories are pinned locally. No official result exists yet; API spend is CNY 0.
+
+**Research-scale track: data incomplete.** The 20-50 development, separate hidden-validation, and
+100+ sealed-final manifests and source inventory described above have not been assembled. This does
+not invalidate the smaller fixed-subset protocol, but the subset result may only be described as
+directional evidence, never as completion of the research-scale design or a leaderboard score.

@@ -79,7 +79,10 @@ impl HttpRepoAegisAdapter {
     pub fn new(base_url: impl Into<String>) -> Self {
         Self {
             base_url: base_url.into().trim_end_matches('/').to_string(),
-            client: Client::new(),
+            client: Client::builder()
+                .no_proxy()
+                .build()
+                .expect("static RepoAegis client configuration must be valid"),
         }
     }
 }

@@ -10,15 +10,24 @@ read only `instance_id`, `repo`, `base_commit`, and `problem_statement`. The off
 
 ## Frozen boundaries
 
-- Protocol digest: `sha256:575bbe474a8fc03b7aff1810692b41bda4ffbcbde4753e12fe1d3c3dd20fd841`
-- RepoAegis commit: `c51ddaf7a91d5a31be5368c8a623755ed43f3401`
+- Protocol digest: `sha256:f59b1f72922bb4772a7782b5d061a997addd037eec435a4cc7d74b0fda9afe89`
+- RepoAegis commit: `e42301eb9a9979b6816a7f052dbdb061e89cb73e`
 - RepoAegis target-pack digest:
-  `sha256:1d77dc20dbbe7ba8f1ea69e04ab8df215dff5b2cd0a7702f6d5a28daa4c7928a`
+  `sha256:369faa135627eede959dee71c668d4fccccfcd728d252fc4e8898893974192ef`
 - Target spend: CNY 35; hard stop: CNY 50
 - Baseline and candidate use the same task IDs, generation seed, model revision, and per-task
   budget.
 
-The selected model alias and published prices must be confirmed during the two-task calibration.
+The baseline freezes the four RepoAegis generation ceilings and their canonical digest. The
+candidate is deliberately `pending_development_analysis`; `finalize_swebench_candidate.py` accepts
+exactly one predeclared ceiling change and binds the development-evidence digest and rationale.
+RepoAegis refuses to run a pending arm or a configuration with a mismatched digest.
+
+On 2026-08-06, the provider model endpoint returned `deepseek-v4-flash` and a 102-token smoke
+request returned the same model name. The official pricing page listed CNY 0.02/1/2 per million
+cache-hit input/cache-miss input/output tokens; the protocol binds those rates. This smoke request
+proves connectivity and usage shape only, not task quality. Published prices must be reconfirmed
+immediately before the two-task calibration because the provider warns that they may change.
 If the provider does not expose the bound alias or the projected frozen run exceeds the target,
 calibration stops and a new protocol is created. The old protocol remains in history; frozen task
 outcomes never determine task substitution.

@@ -11,6 +11,18 @@ from typing import Any
 
 REQUIRED_FIELDS = {"instance_id", "repo", "base_commit", "problem_statement"}
 FORBIDDEN_AGENT_FIELDS = {"patch", "test_patch", "FAIL_TO_PASS", "PASS_TO_PASS"}
+GENERATION_CONFIG_BOUNDS = {
+    "max_context_rounds": (1, 5),
+    "max_context_tool_calls": (1, 20),
+    "max_iterations": (1, 10),
+    "max_patch_attempts": (1, 5),
+}
+BASELINE_GENERATION_CONFIG = {
+    "max_context_rounds": 1,
+    "max_context_tool_calls": 8,
+    "max_iterations": 3,
+    "max_patch_attempts": 2,
+}
 
 
 def prepare_protocol(
@@ -75,12 +87,22 @@ def prepare_protocol(
         "model_revision": _text(model_revision, "model revision"),
         "arms": {
             "baseline": {
+                "status": "ready",
                 "generation_seed": generation_seed,
                 "per_task_budget_cny": per_task_budget,
+                "generation_config": BASELINE_GENERATION_CONFIG,
+                "generation_config_digest": generation_config_digest(
+                    BASELINE_GENERATION_CONFIG
+                ),
             },
             "candidate": {
+                "status": "pending_development_analysis",
                 "generation_seed": generation_seed,
                 "per_task_budget_cny": per_task_budget,
+                "allowed_change_count": 1,
+                "allowed_generation_config_fields": sorted(
+                    BASELINE_GENERATION_CONFIG
+                ),
             },
         },
         "maximum_spend_cny": maximum_spend,
@@ -228,6 +250,22 @@ def _canonical_bytes(value: object) -> bytes:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode(
         "utf-8"
     )
+
+
+def generation_config_digest(config: dict[str, int]) -> str:
+    validate_generation_config(config)
+    return f"sha256:{hashlib.sha256(_canonical_bytes(config)).hexdigest()}"
+
+
+def validate_generation_config(config: dict[str, int]) -> None:
+    if set(config) != set(GENERATION_CONFIG_BOUNDS):
+        raise ValueError("generation config fields do not match the frozen schema")
+    for field, (minimum, maximum) in GENERATION_CONFIG_BOUNDS.items():
+        value = config[field]
+        if isinstance(value, bool) or not isinstance(value, int):
+            raise TypeError(f"{field} must be an integer")
+        if not minimum <= value <= maximum:
+            raise ValueError(f"{field} must be between {minimum} and {maximum}")
 
 
 def _pretty_bytes(value: object) -> bytes:
