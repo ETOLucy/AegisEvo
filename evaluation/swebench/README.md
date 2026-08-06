@@ -10,10 +10,10 @@ read only `instance_id`, `repo`, `base_commit`, and `problem_statement`. The off
 
 ## Frozen boundaries
 
-- Protocol digest: `sha256:f1a97b1cbf3eb013802b907f33958d0ad131ae8374b2cf980e60415bb2a593d5`
-- RepoAegis commit: `94f649cf5e4c9964db4a95673bd42932526f955f`
+- Protocol digest: `sha256:1d4079c0d2636a472d771d0fc5ab3692eb68bada4f88714d831617f517649591`
+- RepoAegis commit: `a6f7d35abf0f5b5ae30c85946994e52a5a2d906b`
 - RepoAegis target-pack digest:
-  `sha256:3722e8dee705679982fe262c654096d9aed0c5a7761fa6831ed53a2be5902d57`
+  `sha256:da8554ca685d97f288977b884a9c731bb3a3379d8813d9dac66808bceb15e27c`
 - Target spend: CNY 35; hard stop: CNY 50
 - Baseline and candidate use the same task IDs, generation seed, model revision, `chat-json`
   transport, explicitly non-thinking generation, and per-task budget.
