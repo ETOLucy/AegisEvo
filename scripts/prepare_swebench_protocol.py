@@ -23,6 +23,17 @@ BASELINE_GENERATION_CONFIG = {
     "max_iterations": 3,
     "max_patch_attempts": 2,
 }
+USAGE_EVIDENCE_FIELDS = [
+    "recorded_at",
+    "timezone",
+    "model_revision",
+    "cache_hit_input_tokens",
+    "cache_miss_input_tokens",
+    "output_tokens",
+    "rates_cny_per_million",
+    "computed_cost_cny",
+    "evidence_precision",
+]
 
 
 def prepare_protocol(
@@ -43,11 +54,20 @@ def prepare_protocol(
     cache_hit_input_cny_per_million: str,
     cache_miss_input_cny_per_million: str,
     output_cny_per_million: str,
+    baseline_count: int | None = None,
+    pricing_observed_at: str = "2026-08-06",
+    pricing_timezone: str = "Asia/Shanghai",
     model_api_style: str = "chat-json",
 ) -> dict[str, Any]:
     requested = calibration_count + development_count + frozen_count
-    if min(calibration_count, development_count, frozen_count) < 1:
-        raise ValueError("every task role requires at least one instance")
+    if calibration_count < 1 or frozen_count < 1 or development_count < 0:
+        raise ValueError(
+            "calibration and frozen roles require instances; development may be zero"
+        )
+    if baseline_count is None:
+        baseline_count = min(4, frozen_count)
+    if baseline_count < 1 or baseline_count > frozen_count:
+        raise ValueError("baseline count must be between one and the frozen task count")
     if len(instances) < requested:
         raise ValueError("dataset does not contain enough instances")
     normalized = [_agent_record(instance) for instance in instances]
@@ -65,6 +85,7 @@ def prepare_protocol(
         ],
         "frozen": [record["instance_id"] for record in ranked[development_end:]],
     }
+    baseline_task_ids = roles["frozen"][:baseline_count]
     if generation_seed < 0:
         raise ValueError("generation seed must not be negative")
     maximum_spend = _positive_decimal_text(maximum_spend_cny)
@@ -77,6 +98,51 @@ def prepare_protocol(
     if Decimal(per_task_budget) > Decimal(maximum_spend):
         raise ValueError("per-task budget cannot exceed maximum spend")
 
+    rates = {
+        "cache_hit_input": _nonnegative_decimal_text(
+            cache_hit_input_cny_per_million
+        ),
+        "cache_miss_input": _nonnegative_decimal_text(
+            cache_miss_input_cny_per_million
+        ),
+        "output": _nonnegative_decimal_text(output_cny_per_million),
+    }
+    baseline_arm: dict[str, Any] = {
+        "status": "ready",
+        "mode": "direct_generation",
+        "task_ids": baseline_task_ids,
+        "generation_seed": generation_seed,
+        "per_task_budget_cny": per_task_budget,
+        "generation_config": BASELINE_GENERATION_CONFIG,
+        "generation_config_digest": generation_config_digest(
+            BASELINE_GENERATION_CONFIG
+        ),
+    }
+    if development_count == 0:
+        candidate_arm: dict[str, Any] = {
+            "status": "ready",
+            "mode": "repoaegis",
+            "task_ids": roles["frozen"],
+            "generation_seed": generation_seed,
+            "per_task_budget_cny": per_task_budget,
+            "generation_config": BASELINE_GENERATION_CONFIG,
+            "generation_config_digest": generation_config_digest(
+                BASELINE_GENERATION_CONFIG
+            ),
+        }
+    else:
+        candidate_arm = {
+            "status": "pending_development_analysis",
+            "mode": "repoaegis",
+            "task_ids": roles["frozen"],
+            "generation_seed": generation_seed,
+            "per_task_budget_cny": per_task_budget,
+            "allowed_change_count": 1,
+            "allowed_generation_config_fields": sorted(
+                BASELINE_GENERATION_CONFIG
+            ),
+        }
+
     body: dict[str, Any] = {
         "schema_version": "swebench-protocol/v1",
         "dataset": "SWE-bench/SWE-bench_Verified",
@@ -88,35 +154,26 @@ def prepare_protocol(
         "model_revision": _text(model_revision, "model revision"),
         "model_api_style": _model_api_style(model_api_style),
         "arms": {
-            "baseline": {
-                "status": "ready",
-                "generation_seed": generation_seed,
-                "per_task_budget_cny": per_task_budget,
-                "generation_config": BASELINE_GENERATION_CONFIG,
-                "generation_config_digest": generation_config_digest(
-                    BASELINE_GENERATION_CONFIG
-                ),
-            },
-            "candidate": {
-                "status": "pending_development_analysis",
-                "generation_seed": generation_seed,
-                "per_task_budget_cny": per_task_budget,
-                "allowed_change_count": 1,
-                "allowed_generation_config_fields": sorted(
-                    BASELINE_GENERATION_CONFIG
-                ),
-            },
+            "baseline": baseline_arm,
+            "candidate": candidate_arm,
         },
         "maximum_spend_cny": maximum_spend,
         "maximum_call_cost_cny": maximum_call_cost,
-        "cost_rates_cny_per_million": {
-            "cache_hit_input": _nonnegative_decimal_text(
-                cache_hit_input_cny_per_million
-            ),
-            "cache_miss_input": _nonnegative_decimal_text(
-                cache_miss_input_cny_per_million
-            ),
-            "output": _nonnegative_decimal_text(output_cny_per_million),
+        "cost_rates_cny_per_million": rates,
+        "pricing_evidence": {
+            "model_revision": _text(model_revision, "model revision"),
+            "observed_at": _text(pricing_observed_at, "pricing observed at"),
+            "timezone": _text(pricing_timezone, "pricing timezone"),
+            "rates_cny_per_million": rates,
+        },
+        "usage_evidence_fields": USAGE_EVIDENCE_FIELDS,
+        "statistical_significance": {
+            "enabled": False,
+            "reason": "sample_too_small",
+        },
+        "automatic_promotion": {
+            "enabled": False,
+            "reason": "interview_scale_directional_evaluation",
         },
         "authority": "official-swebench-docker-harness",
     }
@@ -308,8 +365,9 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--output-directory", type=Path, required=True)
     parser.add_argument("--seed", type=int, default=17)
     parser.add_argument("--calibration-count", type=int, default=2)
-    parser.add_argument("--development-count", type=int, default=10)
-    parser.add_argument("--frozen-count", type=int, default=30)
+    parser.add_argument("--development-count", type=int, default=0)
+    parser.add_argument("--frozen-count", type=int, default=8)
+    parser.add_argument("--baseline-count", type=int, default=4)
     parser.add_argument("--repoaegis-commit", required=True)
     parser.add_argument("--target-pack-digest", required=True)
     parser.add_argument("--model-revision", required=True)
@@ -325,6 +383,8 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument("--cache-hit-input-cny-per-million", required=True)
     parser.add_argument("--cache-miss-input-cny-per-million", required=True)
     parser.add_argument("--output-cny-per-million", required=True)
+    parser.add_argument("--pricing-observed-at", default="2026-08-06")
+    parser.add_argument("--pricing-timezone", default="Asia/Shanghai")
     return parser
 
 
@@ -348,6 +408,9 @@ def main(arguments: Sequence[str] | None = None) -> int:
         cache_hit_input_cny_per_million=args.cache_hit_input_cny_per_million,
         cache_miss_input_cny_per_million=args.cache_miss_input_cny_per_million,
         output_cny_per_million=args.output_cny_per_million,
+        baseline_count=args.baseline_count,
+        pricing_observed_at=args.pricing_observed_at,
+        pricing_timezone=args.pricing_timezone,
     )
     print(f"protocol_digest={protocol['protocol_digest']}")
     return 0

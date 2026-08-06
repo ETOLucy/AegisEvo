@@ -9,21 +9,43 @@
       },
       "generation_config_digest": "sha256:46b528e8666d4c02af664a52da8851efaab445f9d192b00be30b4fa9ee6ce888",
       "generation_seed": 23,
+      "mode": "direct_generation",
       "per_task_budget_cny": "1",
-      "status": "ready"
+      "status": "ready",
+      "task_ids": [
+        "psf__requests-1142",
+        "django__django-10999",
+        "django__django-13964",
+        "sphinx-doc__sphinx-9320"
+      ]
     },
     "candidate": {
-      "allowed_change_count": 1,
-      "allowed_generation_config_fields": [
-        "max_context_rounds",
-        "max_context_tool_calls",
-        "max_iterations",
-        "max_patch_attempts"
-      ],
+      "generation_config": {
+        "max_context_rounds": 1,
+        "max_context_tool_calls": 8,
+        "max_iterations": 3,
+        "max_patch_attempts": 2
+      },
+      "generation_config_digest": "sha256:46b528e8666d4c02af664a52da8851efaab445f9d192b00be30b4fa9ee6ce888",
       "generation_seed": 23,
+      "mode": "repoaegis",
       "per_task_budget_cny": "1",
-      "status": "pending_development_analysis"
+      "status": "ready",
+      "task_ids": [
+        "psf__requests-1142",
+        "django__django-10999",
+        "django__django-13964",
+        "sphinx-doc__sphinx-9320",
+        "sympy__sympy-23824",
+        "sphinx-doc__sphinx-9229",
+        "sympy__sympy-20590",
+        "django__django-13279"
+      ]
     }
+  },
+  "automatic_promotion": {
+    "enabled": false,
+    "reason": "interview_scale_directional_evaluation"
   },
   "authority": "official-swebench-docker-harness",
   "cost_rates_cny_per_million": {
@@ -33,32 +55,35 @@
   },
   "dataset": "SWE-bench/SWE-bench_Verified",
   "maximum_call_cost_cny": "0.5",
-  "maximum_spend_cny": "50",
+  "maximum_spend_cny": "20",
   "model_api_style": "chat-json",
   "model_revision": "deepseek-v4-flash@2026-08-06",
-  "protocol_digest": "sha256:7275d4a69551a7bad8b40abd124d3a976e94623354b41c209eb494f8dc65c7ff",
-  "repoaegis_commit": "26bd4720b4d04f8f7df27dfff70a4e79432d3508",
+  "pricing_evidence": {
+    "model_revision": "deepseek-v4-flash@2026-08-06",
+    "observed_at": "2026-08-06",
+    "rates_cny_per_million": {
+      "cache_hit_input": "0.02",
+      "cache_miss_input": "1",
+      "output": "2"
+    },
+    "timezone": "Asia/Shanghai"
+  },
+  "protocol_digest": "sha256:6bc71583dc810e6de7e505d9e8b8de7ec97287651043e2812cb264d233427881",
+  "repoaegis_commit": "c1eebf534c11254c94a6d39f5cd4c6d86e0bd1ff",
   "schema_version": "swebench-protocol/v1",
   "selection_seed": 17,
   "split": "test",
-  "target_pack_digest": "sha256:4003eb5eab187c31479d18ae90c647565c222f9690dee1cf82b1801d9e99c93f",
+  "statistical_significance": {
+    "enabled": false,
+    "reason": "sample_too_small"
+  },
+  "target_pack_digest": "sha256:c292eec054d33ff9f198072bf34e57ec231d2b01b53bdc86e6394f340ee37610",
   "task_roles": {
     "calibration": [
       "sphinx-doc__sphinx-8548",
       "matplotlib__matplotlib-22871"
     ],
-    "development": [
-      "django__django-12406",
-      "django__django-11066",
-      "django__django-15987",
-      "matplotlib__matplotlib-25960",
-      "matplotlib__matplotlib-26208",
-      "django__django-17084",
-      "scikit-learn__scikit-learn-15100",
-      "mwaskom__seaborn-3069",
-      "sympy__sympy-23262",
-      "django__django-12308"
-    ],
+    "development": [],
     "frozen": [
       "psf__requests-1142",
       "django__django-10999",
@@ -67,29 +92,18 @@
       "sympy__sympy-23824",
       "sphinx-doc__sphinx-9229",
       "sympy__sympy-20590",
-      "django__django-13279",
-      "pydata__xarray-4966",
-      "django__django-12304",
-      "sympy__sympy-15349",
-      "sympy__sympy-12096",
-      "django__django-12419",
-      "sphinx-doc__sphinx-10323",
-      "django__django-16899",
-      "django__django-13417",
-      "pylint-dev__pylint-4661",
-      "django__django-11964",
-      "astropy__astropy-14309",
-      "django__django-13810",
-      "django__django-12193",
-      "pytest-dev__pytest-10051",
-      "scikit-learn__scikit-learn-10908",
-      "django__django-16333",
-      "pallets__flask-5014",
-      "django__django-15525",
-      "sympy__sympy-13878",
-      "django__django-15851",
-      "django__django-13807",
-      "django__django-14493"
+      "django__django-13279"
     ]
-  }
+  },
+  "usage_evidence_fields": [
+    "recorded_at",
+    "timezone",
+    "model_revision",
+    "cache_hit_input_tokens",
+    "cache_miss_input_tokens",
+    "output_tokens",
+    "rates_cny_per_million",
+    "computed_cost_cny",
+    "evidence_precision"
+  ]
 }

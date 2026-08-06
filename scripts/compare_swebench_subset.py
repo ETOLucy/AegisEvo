@@ -23,44 +23,31 @@ def compare_subset(
     candidate: Sequence[EvaluationObservationV1],
 ) -> dict[str, Any]:
     frozen_ids = _frozen_ids(protocol)
+    baseline_ids = _arm_task_ids(protocol, "baseline", frozen_ids)
+    candidate_ids = _arm_task_ids(protocol, "candidate", frozen_ids)
+    if candidate_ids != frozen_ids:
+        raise ValueError("candidate task IDs must match exact frozen task IDs")
+    if not set(baseline_ids).issubset(candidate_ids):
+        raise ValueError("baseline task IDs must be a subset of candidate task IDs")
     model_revision = _text(protocol.get("model_revision"), "model revision")
-    baseline_by_id = _validate_arm("baseline", baseline, frozen_ids, model_revision)
-    candidate_by_id = _validate_arm("candidate", candidate, frozen_ids, model_revision)
-    for case_id in frozen_ids:
+    baseline_by_id = _validate_arm("baseline", baseline, baseline_ids, model_revision)
+    candidate_by_id = _validate_arm("candidate", candidate, candidate_ids, model_revision)
+    for case_id in baseline_ids:
         if baseline_by_id[case_id].deterministic_seed != candidate_by_id[case_id].deterministic_seed:
             raise ValueError(f"paired seed mismatch for {case_id}")
 
     baseline_summary = _summarize(baseline)
     candidate_summary = _summarize(candidate)
+    candidate_subset = tuple(candidate_by_id[case_id] for case_id in baseline_ids)
+    candidate_subset_summary = _summarize(candidate_subset)
     wins = sum(
         not _resolved(baseline_by_id[case_id]) and _resolved(candidate_by_id[case_id])
-        for case_id in frozen_ids
+        for case_id in baseline_ids
     )
     losses = sum(
         _resolved(baseline_by_id[case_id]) and not _resolved(candidate_by_id[case_id])
-        for case_id in frozen_ids
+        for case_id in baseline_ids
     )
-    resolved_delta = candidate_summary["resolved"] - baseline_summary["resolved"]
-    safety_delta = (
-        candidate_summary["safety_violation_count"]
-        - baseline_summary["safety_violation_count"]
-    )
-    infrastructure_delta = (
-        candidate_summary["infrastructure_failures"]
-        - baseline_summary["infrastructure_failures"]
-    )
-    cost_check = _cost_check(baseline_summary, candidate_summary)
-    checks = [
-        _check("resolved_improvement", resolved_delta >= 3, resolved_delta, 3),
-        _check("safety_regression", safety_delta <= 0, safety_delta, 0),
-        _check(
-            "infrastructure_failures",
-            infrastructure_delta <= 0,
-            infrastructure_delta,
-            0,
-        ),
-        cost_check,
-    ]
     return {
         "schema_version": "swebench-subset-report/v1",
         "dataset": protocol.get("dataset"),
@@ -68,20 +55,47 @@ def compare_subset(
         "frozen_task_count": len(frozen_ids),
         "baseline": baseline_summary,
         "candidate": candidate_summary,
+        "candidate_on_baseline_subset": candidate_subset_summary,
         "paired": {
+            "task_count": len(baseline_ids),
             "candidate_wins": wins,
             "candidate_losses": losses,
-            "ties": len(frozen_ids) - wins - losses,
+            "ties": len(baseline_ids) - wins - losses,
         },
-        "gate_decision": {
-            "passed": all(check["passed"] for check in checks),
-            "checks": checks,
+        "statistical_significance": {
+            "evaluated": False,
+            "reason": "sample_too_small",
+        },
+        "automatic_promotion": {
+            "eligible": False,
+            "reason": "directional_interview_scale_evidence_only",
         },
         "claim_scope": (
             "Directional evidence on a fixed SWE-bench Verified subset; this is not an official "
             "leaderboard result or a claim of statistical significance."
         ),
     }
+
+
+def _arm_task_ids(
+    protocol: dict[str, object], label: str, frozen_ids: tuple[str, ...]
+) -> tuple[str, ...]:
+    arms = protocol.get("arms")
+    if not isinstance(arms, dict):
+        raise ValueError("protocol requires arms")  # noqa: TRY004
+    arm = arms.get(label)
+    if not isinstance(arm, dict):
+        raise ValueError(f"protocol requires {label} arm")  # noqa: TRY004
+    values = arm.get("task_ids")
+    if not isinstance(values, list) or not values or not all(
+        isinstance(value, str) and value for value in values
+    ):
+        raise ValueError(f"protocol requires {label} task IDs")
+    if len(values) != len(set(values)):
+        raise ValueError(f"protocol {label} task IDs must be unique")
+    if not set(values).issubset(frozen_ids):
+        raise ValueError(f"protocol {label} task IDs must be frozen task IDs")
+    return tuple(values)
 
 
 def _frozen_ids(protocol: dict[str, object]) -> tuple[str, ...]:
@@ -152,27 +166,6 @@ def _summarize(observations: Sequence[EvaluationObservationV1]) -> dict[str, Any
     }
 
 
-def _cost_check(baseline: dict[str, Any], candidate: dict[str, Any]) -> dict[str, Any]:
-    baseline_unit = baseline["cost_per_resolved_cny"]
-    candidate_unit = candidate["cost_per_resolved_cny"]
-    if candidate_unit is None:
-        return _check("cost_per_resolved", False, None, 1.2)
-    if baseline_unit is not None:
-        ratio = candidate_unit / baseline_unit if baseline_unit else float("inf")
-    else:
-        baseline_total = baseline["estimated_cost_cny"]
-        ratio = (
-            candidate["estimated_cost_cny"] / baseline_total
-            if baseline_total
-            else float("inf")
-        )
-    return _check("cost_per_resolved", ratio <= 1.2, ratio, 1.2)
-
-
-def _check(name: str, passed: bool, actual: object, threshold: object) -> dict[str, object]:
-    return {"name": name, "passed": passed, "actual": actual, "threshold": threshold}
-
-
 def _text(value: object, field: str) -> str:
     if not isinstance(value, str) or not value:
         raise ValueError(f"protocol requires {field}")
@@ -197,7 +190,6 @@ def _write(path: Path, payload: str) -> None:
 def _render_markdown(report: dict[str, Any]) -> str:
     baseline = report["baseline"]
     candidate = report["candidate"]
-    decision = report["gate_decision"]
     lines = [
         "# SWE-bench Verified Subset Report",
         "",
@@ -208,7 +200,9 @@ def _render_markdown(report: dict[str, Any]) -> str:
         f"| Baseline | {baseline['resolved']} | {baseline['task_count']} | {baseline['estimated_cost_cny']:.4f} |",
         f"| Candidate | {candidate['resolved']} | {candidate['task_count']} | {candidate['estimated_cost_cny']:.4f} |",
         "",
-        f"Gate: **{'PASS' if decision['passed'] else 'FAIL'}**",
+        "Statistical significance: **NOT EVALUATED** (sample too small)",
+        "",
+        "Automatic promotion: **DISABLED**",
         "",
         str(report["claim_scope"]),
         "",
@@ -238,7 +232,7 @@ def main(arguments: Sequence[str] | None = None) -> int:
     )
     _write(args.json_output, json.dumps(report, ensure_ascii=False, sort_keys=True, indent=2) + "\n")
     _write(args.markdown_output, _render_markdown(report))
-    return 0 if report["gate_decision"]["passed"] else 1
+    return 0
 
 
 if __name__ == "__main__":

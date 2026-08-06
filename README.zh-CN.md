@@ -30,9 +30,10 @@ fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、
 也不声称生产就绪。
 
 当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、官方 SWE-bench 报告导入、
-等预算实验臂、冻结 final 访问控制与确定性对比报告。仓库已冻结 2/10/30 个 SWE-bench Verified
-任务的协议，校准任务源码也已在本机缓存；尚未提交真实基准分数，是因为当前没有模型凭据，付费
-支出仍为 0 元。开始校准前必须确认实际模型别名与计价。详见[固定子集协议](evaluation/swebench/README.md)
+等预算实验臂、冻结 final 访问控制与确定性对比报告。面试规模协议包含 2 个不计分校准任务、
+8 个冻结 RepoAegis 任务，以及在预先声明的 4 个任务上运行的同模型同预算 direct baseline，
+总费用硬上限为 20 元。第一次官方校准未解决目标问题，但保住了 5/5 个回归测试；该负结果与后续
+校准费用均被保留，不冒充正式分数。详见[固定子集协议](evaluation/swebench/README.md)
 和[三臂大规模评测教程](docs/operations/real-evaluation.md)。
 
 ## 运行演示
@@ -128,7 +129,7 @@ flowchart LR
 - **AegisEvo** 通过版本化 `repoaegis-http-v1` 适配器消费 target pack，运行等预算的 baseline /
   random / evolution 搜索，并报告 resolution、安全、成本与延迟证据（`evaluation-observation/v1`）。
 - **受控晋升** 要求绝对质量、统计显著、零安全回归、预算合规与人工审批。新的 RepoAegis 发布创建
-  新的 target pack，而不是覆盖旧包。
+  新的 target pack，而不是覆盖旧包。当前面试规模子集只提供方向性证据，不触发该晋升门禁。
 
 ### 版本兼容
 

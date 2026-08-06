@@ -35,10 +35,13 @@ populations, modify model weights, or claim production readiness.
 
 The current branch also contains a provider-neutral live-model gateway, a structured single-agent
 harness, official SWE-bench report import, equal-budget experiment arms, frozen-final access
-controls, and deterministic comparative reporting. A fixed 2/10/30 SWE-bench Verified protocol is
-committed and calibration source checkouts are cached locally. No real benchmark score is committed
-because model credentials have not been supplied and paid spend remains CNY 0. The selected model
-alias and rates must be confirmed before calibration. See the [fixed-subset protocol](evaluation/swebench/README.md)
+controls, and deterministic comparative reporting. An interview-scale SWE-bench Verified protocol
+commits 2 unscored calibration tasks, no paid development set, 8 frozen RepoAegis tasks, and a
+same-model/same-budget direct baseline on a predeclared 4-task subset under a CNY 20 hard cap. The
+first official calibration was unresolved while preserving 5/5 regression tests; observed/evidenced
+spend through 2026-08-06 is approximately CNY 1.32438184. The result is retained rather than
+presented as a score, and this sample supports neither statistical-significance nor automatic
+promotion claims. See the [fixed-subset protocol](evaluation/swebench/README.md)
 and the [larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
 
 ## Run The Demo
@@ -146,7 +149,8 @@ flowchart LR
   latency evidence (`evaluation-observation/v1`).
 - **Controlled promotion** requires absolute quality, statistical significance, zero safety
   regression, budget compliance, and human approval. A new RepoAegis release creates a new target
-  pack instead of overwriting the previous one.
+  pack instead of overwriting the previous one. The current interview-scale subset does not invoke
+  this promotion gate; it reports directional evidence only.
 
 ### Version Compatibility
 
