@@ -14,13 +14,20 @@
     "cand_899883e5b8903813706a69d80e16b34dd5271dff2c692ef5c7bdb51eb38fca0d",
     "cand_963f5e9f442476ab39fd64daa0f27d387ce495e8e206b1793cb6de5db07f1694"
   ],
-  "pairwise_decision_id": "gate_9adef5e2f1413e7f456972d66b737828e91f849905a0dd00f4f3e760dad63029",
+  "pairwise_decision_id": "gate_cc86539c997d084b217f1efab303b5423af2a600f2c1cdf8810161ff6c234dab",
   "pairwise_decision": {
     "mean_difference": 0.24999999999999994,
     "lower_bound": 0.20999999999999996,
     "upper_bound": 0.2899999999999999,
+    "ci_width": 0.07999999999999996,
     "minimum_effect": 0.02,
     "resamples": 10000,
+    "sample_size": 8,
+    "warnings": [
+      "small sample size (n=8); bootstrap CI is approximate, consider BCa or larger n"
+    ],
+    "statistically_significant": true,
+    "safety_gate_passed": true,
     "hard_vetoed": false,
     "passed": true
   },

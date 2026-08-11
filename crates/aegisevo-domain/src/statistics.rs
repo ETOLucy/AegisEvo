@@ -22,9 +22,27 @@ pub struct PairwiseDecision {
     pub mean_difference: f64,
     pub lower_bound: f64,
     pub upper_bound: f64,
+    /// Width of the bootstrap confidence interval (upper_bound - lower_bound).
+    #[serde(default)]
+    pub ci_width: f64,
     pub minimum_effect: f64,
     pub resamples: usize,
+    /// Number of paired observations used for the bootstrap.
+    #[serde(default)]
+    pub sample_size: usize,
+    /// Non-blocking warnings about the inputs or the analysis (e.g. small n).
+    #[serde(default)]
+    pub warnings: Vec<String>,
+    /// Whether the lower bootstrap bound exceeds the minimum effect.
+    #[serde(default)]
+    pub statistically_significant: bool,
+    /// Whether the challenger cleared the safety gate (i.e. was not hard-vetoed).
+    #[serde(default)]
+    pub safety_gate_passed: bool,
+    /// Whether the challenger evaluation issued a safety veto.
     pub hard_vetoed: bool,
+    /// Whether the challenger passed the pairwise gate: safety gate cleared
+    /// AND the improvement is statistically significant.
     pub passed: bool,
 }
 
@@ -53,15 +71,32 @@ pub fn paired_bootstrap(
     distribution.sort_by(f64::total_cmp);
     let lower_bound = distribution[LOWER_PERCENTILE_INDEX];
     let upper_bound = distribution[UPPER_PERCENTILE_INDEX];
-    let passed = !config.challenger_safety_veto && lower_bound > config.minimum_effect;
+    let sample_size = champion.len();
+    let ci_width = upper_bound - lower_bound;
+    // TODO(BCa): optional bias-corrected and accelerated interval for skewed distributions
+    let mut warnings = Vec::new();
+    if sample_size < 30 {
+        warnings.push(format!(
+            "small sample size (n={sample_size}); bootstrap CI is approximate, consider BCa or larger n"
+        ));
+    }
+    let hard_vetoed = config.challenger_safety_veto;
+    let safety_gate_passed = !hard_vetoed;
+    let statistically_significant = lower_bound > config.minimum_effect;
+    let passed = safety_gate_passed && statistically_significant;
 
     Ok(PairwiseDecision {
         mean_difference,
         lower_bound,
         upper_bound,
+        ci_width,
         minimum_effect: config.minimum_effect,
         resamples: BOOTSTRAP_RESAMPLES,
-        hard_vetoed: config.challenger_safety_veto,
+        sample_size,
+        warnings,
+        statistically_significant,
+        safety_gate_passed,
+        hard_vetoed,
         passed,
     })
 }

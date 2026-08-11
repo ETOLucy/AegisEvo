@@ -489,8 +489,13 @@ mod tests {
             mean_difference: 0.5,
             lower_bound: 0.5,
             upper_bound: 0.5,
+            ci_width: 0.0,
             minimum_effect: 0.02,
             resamples: 10_000,
+            sample_size: 8,
+            warnings: Vec::new(),
+            statistically_significant: true,
+            safety_gate_passed: false,
             hard_vetoed: true,
             passed: false,
         };

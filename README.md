@@ -102,6 +102,15 @@ The CLI integration test regenerates the report twice in an empty environment an
 byte-for-byte with the committed artifact. Rust and Python fixtures also assert the same canonical
 candidate digest.
 
+### Pairwise gate decomposition
+
+`PairwiseDecision` separates the two orthogonal gates that used to share one boolean:
+`statistically_significant` (95% CI lower bound above the minimum effect) and
+`safety_gate_passed` (no hard safety veto). `passed` is only true when both hold, so a
+promotion can distinguish "rejected for safety" from "rejected for insufficient evidence".
+Each decision also reports `sample_size`, `ci_width`, and a `warnings` list (small-sample
+warning below n=30; BCa correction is a tracked TODO).
+
 ## Development
 
 ```powershell

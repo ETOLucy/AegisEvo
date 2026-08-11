@@ -1,4 +1,6 @@
-use aegisevo_domain::{BootstrapConfig, DomainError, RawComparison, holm_adjust, paired_bootstrap};
+use aegisevo_domain::{
+    BootstrapConfig, DomainError, PairwiseDecision, RawComparison, holm_adjust, paired_bootstrap,
+};
 
 fn config(seed: u64) -> BootstrapConfig {
     BootstrapConfig {
@@ -82,6 +84,143 @@ fn challenger_safety_veto_overrides_clear_improvement() {
 
     assert!(!decision.passed);
     assert!(decision.hard_vetoed);
+    assert!(!decision.safety_gate_passed);
+    assert!(decision.statistically_significant);
+}
+
+#[test]
+fn statistical_significance_is_independent_of_the_safety_gate() {
+    let mut vetoed = config(17);
+    vetoed.challenger_safety_veto = true;
+
+    let decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], vetoed)
+        .expect("constant paired samples should be valid");
+
+    assert!(decision.statistically_significant);
+    assert!(!decision.safety_gate_passed);
+    assert!(decision.hard_vetoed);
+    assert!(!decision.passed);
+}
+
+#[test]
+fn insignificant_improvement_without_safety_veto_does_not_pass() {
+    let decision = paired_bootstrap(&[0.5; 8], &[0.51; 8], config(17))
+        .expect("constant paired samples should be valid");
+
+    assert!(!decision.statistically_significant);
+    assert!(decision.safety_gate_passed);
+    assert!(!decision.hard_vetoed);
+    assert!(!decision.passed);
+}
+
+#[test]
+fn significant_and_safe_improvement_passes_with_both_components() {
+    let decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], config(17))
+        .expect("constant paired samples should be valid");
+
+    assert!(decision.passed);
+    assert!(decision.statistically_significant);
+    assert!(decision.safety_gate_passed);
+    assert!(!decision.hard_vetoed);
+}
+
+#[test]
+fn pairwise_decision_serializes_and_deserializes_round_trip() {
+    let decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], config(17))
+        .expect("constant paired samples should be valid");
+
+    let json = serde_json::to_string(&decision).expect("decision should serialize");
+    let restored: PairwiseDecision =
+        serde_json::from_str(&json).expect("decision should deserialize");
+
+    assert_eq!(restored, decision);
+
+    let parsed: serde_json::Value =
+        serde_json::from_str(&json).expect("serialized decision should be valid JSON");
+    assert_eq!(parsed["statistically_significant"], true);
+    assert_eq!(parsed["safety_gate_passed"], true);
+    assert_eq!(parsed["hard_vetoed"], false);
+    assert_eq!(parsed["passed"], true);
+    assert_eq!(parsed["sample_size"], 8);
+    assert_eq!(parsed["ci_width"], decision.ci_width);
+    assert!(parsed["warnings"].is_array());
+    assert!(
+        parsed["warnings"]
+            .as_array()
+            .expect("warnings should be an array")
+            .iter()
+            .any(|warning| warning.as_str().unwrap_or_default().contains("small sample"))
+    );
+}
+
+#[test]
+fn legacy_pairwise_decision_json_without_new_fields_still_deserializes() {
+    let json = r#"{
+        "mean_difference": 0.3,
+        "lower_bound": 0.25,
+        "upper_bound": 0.35,
+        "minimum_effect": 0.02,
+        "resamples": 10000,
+        "statistically_significant": true,
+        "safety_gate_passed": true,
+        "hard_vetoed": false,
+        "passed": true
+    }"#;
+
+    let restored: PairwiseDecision =
+        serde_json::from_str(json).expect("legacy JSON without new fields should deserialize");
+
+    assert_eq!(restored.ci_width, 0.0);
+    assert_eq!(restored.sample_size, 0);
+    assert!(restored.warnings.is_empty());
+}
+
+#[test]
+fn small_sample_size_produces_a_warning() {
+    let decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], config(17))
+        .expect("constant paired samples should be valid");
+
+    assert!(!decision.warnings.is_empty());
+    assert!(
+        decision
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("small sample"))
+    );
+}
+
+#[test]
+fn large_sample_has_no_small_sample_warning() {
+    let decision = paired_bootstrap(&[0.4; 40], &[0.7; 40], config(17))
+        .expect("constant paired samples should be valid");
+
+    assert!(
+        !decision
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("small sample"))
+    );
+}
+
+#[test]
+fn ci_width_is_non_negative_and_matches_bounds() {
+    let decision = paired_bootstrap(&baseline(), &challenger(), config(17))
+        .expect("inputs should be valid");
+
+    let expected = decision.upper_bound - decision.lower_bound;
+    assert!((decision.ci_width - expected).abs() < 1e-9);
+    assert!(decision.ci_width >= 0.0);
+}
+
+#[test]
+fn sample_size_is_reported() {
+    let champion = baseline();
+    let challenger = challenger();
+    let decision = paired_bootstrap(&champion, &challenger, config(17))
+        .expect("inputs should be valid");
+
+    assert_eq!(decision.sample_size, champion.len());
+    assert_eq!(decision.sample_size, 8);
 }
 
 #[test]
