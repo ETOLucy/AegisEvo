@@ -1,5 +1,6 @@
 use aegisevo_domain::{
-    BootstrapConfig, DomainError, PairwiseDecision, RawComparison, holm_adjust, paired_bootstrap,
+    BootstrapConfig, DomainError, PairwiseDecision, RawComparison, clopper_pearson, holm_adjust,
+    paired_bootstrap, tiered_minimum_effect,
 };
 
 fn config(seed: u64) -> BootstrapConfig {
@@ -143,6 +144,15 @@ fn pairwise_decision_serializes_and_deserializes_round_trip() {
     assert_eq!(parsed["passed"], true);
     assert_eq!(parsed["sample_size"], 8);
     assert_eq!(parsed["ci_width"], decision.ci_width);
+    assert_eq!(parsed["effect_size_h"], decision.effect_size_h);
+    assert!(
+        parsed["effect_size_h"]
+            .as_f64()
+            .expect("effect size")
+            .is_finite()
+    );
+    assert!(parsed["effect_size_h"].as_f64().expect("effect size") > 0.0);
+    assert_eq!(parsed["rejection_reason"], serde_json::Value::Null);
     assert!(parsed["warnings"].is_array());
     assert!(
         parsed["warnings"]
@@ -173,6 +183,8 @@ fn legacy_pairwise_decision_json_without_new_fields_still_deserializes() {
     assert_eq!(restored.ci_width, 0.0);
     assert_eq!(restored.sample_size, 0);
     assert!(restored.warnings.is_empty());
+    assert_eq!(restored.effect_size_h, 0.0);
+    assert!(restored.rejection_reason.is_none());
 }
 
 #[test]
@@ -221,6 +233,97 @@ fn sample_size_is_reported() {
 
     assert_eq!(decision.sample_size, champion.len());
     assert_eq!(decision.sample_size, 8);
+}
+
+#[test]
+fn effect_size_h_is_reported_and_non_negative() {
+    let decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], config(17))
+        .expect("constant paired samples should be valid");
+
+    assert!(decision.effect_size_h.is_finite());
+    assert!(decision.effect_size_h > 0.0);
+
+    let identical =
+        paired_bootstrap(&baseline(), &baseline(), config(17)).expect("inputs should be valid");
+    assert!(identical.effect_size_h.abs() < 1e-12);
+
+    let regressed = paired_bootstrap(&[0.7; 8], &[0.4; 8], config(17))
+        .expect("constant paired samples should be valid");
+    assert!(regressed.effect_size_h < 0.0);
+}
+
+#[test]
+fn rejection_reason_distinguishes_safety_veto_from_insignificance() {
+    let mut vetoed = config(17);
+    vetoed.challenger_safety_veto = true;
+    let veto_decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], vetoed)
+        .expect("constant paired samples should be valid");
+    assert_eq!(
+        veto_decision.rejection_reason.as_deref(),
+        Some("safety_veto")
+    );
+
+    let insignificant = paired_bootstrap(&[0.5; 8], &[0.51; 8], config(17))
+        .expect("constant paired samples should be valid");
+    assert_eq!(
+        insignificant.rejection_reason.as_deref(),
+        Some("not_significant")
+    );
+
+    let passing = paired_bootstrap(&[0.4; 8], &[0.7; 8], config(17))
+        .expect("constant paired samples should be valid");
+    assert!(passing.passed);
+    assert!(passing.rejection_reason.is_none());
+}
+
+#[test]
+fn tiered_minimum_effect_matches_spec() {
+    assert_eq!(tiered_minimum_effect(500), 0.03);
+    assert_eq!(tiered_minimum_effect(300), 0.03);
+    assert_eq!(tiered_minimum_effect(200), 0.05);
+    assert_eq!(tiered_minimum_effect(100), 0.05);
+    assert_eq!(tiered_minimum_effect(50), 0.10);
+    assert_eq!(tiered_minimum_effect(8), 0.10);
+    // n == 0 falls into the smallest tier (0.10) rather than panicking.
+    assert_eq!(tiered_minimum_effect(0), 0.10);
+}
+
+#[test]
+fn clopper_pearson_matches_known_value() {
+    let (lower, upper) = clopper_pearson(3, 8, 0.05);
+    assert!(
+        (lower - 0.085).abs() < 0.01,
+        "expected lower ~0.085, got {lower}"
+    );
+    assert!(
+        (upper - 0.755).abs() < 0.01,
+        "expected upper ~0.755, got {upper}"
+    );
+
+    let (zero_lower, zero_upper) = clopper_pearson(0, 8, 0.05);
+    assert_eq!(zero_lower, 0.0);
+    assert!(zero_upper > 0.0 && zero_upper < 1.0);
+
+    let (full_lower, full_upper) = clopper_pearson(8, 8, 0.05);
+    assert_eq!(full_upper, 1.0);
+    assert!(full_lower > 0.0 && full_lower < 1.0);
+}
+
+#[test]
+fn small_sample_tier_warning_is_emitted() {
+    // n = 8 with minimum_effect = 0.02: the tiered recommendation is 0.10,
+    // so the analysis should surface a non-blocking warning.
+    let decision = paired_bootstrap(&[0.4; 8], &[0.7; 8], config(17))
+        .expect("constant paired samples should be valid");
+
+    assert!(
+        decision
+            .warnings
+            .iter()
+            .any(|warning| warning.contains("tier") || warning.contains("minimum_effect")),
+        "expected a tier warning, got {:?}",
+        decision.warnings
+    );
 }
 
 #[test]

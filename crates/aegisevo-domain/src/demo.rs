@@ -498,6 +498,8 @@ mod tests {
             safety_gate_passed: false,
             hard_vetoed: true,
             passed: false,
+            effect_size_h: 0.5,
+            rejection_reason: Some("safety_veto".to_owned()),
         };
 
         let (_, history) = promotion_history_for_decision("cand_test", &rejected)

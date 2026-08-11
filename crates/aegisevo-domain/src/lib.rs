@@ -50,8 +50,8 @@ pub use search_pool::{
     prepare_search_pool,
 };
 pub use statistics::{
-    AdjustedComparison, BootstrapConfig, PairwiseDecision, RawComparison, holm_adjust,
-    paired_bootstrap,
+    AdjustedComparison, BootstrapConfig, PairwiseDecision, RawComparison, clopper_pearson,
+    holm_adjust, paired_bootstrap, tiered_minimum_effect,
 };
 pub use target_pack::{
     TARGET_PACK_SCHEMA_V2, TargetPackPolicyV2, TargetPackRuntimeV2, TargetPackV2,

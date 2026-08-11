@@ -14,7 +14,7 @@
     "cand_899883e5b8903813706a69d80e16b34dd5271dff2c692ef5c7bdb51eb38fca0d",
     "cand_963f5e9f442476ab39fd64daa0f27d387ce495e8e206b1793cb6de5db07f1694"
   ],
-  "pairwise_decision_id": "gate_cc86539c997d084b217f1efab303b5423af2a600f2c1cdf8810161ff6c234dab",
+  "pairwise_decision_id": "gate_2e3b728a3b7fef809d51319b727719e3ac9d2e7e35a61f615a5df6917fca3907",
   "pairwise_decision": {
     "mean_difference": 0.24999999999999994,
     "lower_bound": 0.20999999999999996,
@@ -24,12 +24,15 @@
     "resamples": 10000,
     "sample_size": 8,
     "warnings": [
+      "minimum_effect 0.02 may be too strict for n=8; tiered recommendation is 0.1",
       "small sample size (n=8); bootstrap CI is approximate, consider BCa or larger n"
     ],
     "statistically_significant": true,
     "safety_gate_passed": true,
     "hard_vetoed": false,
-    "passed": true
+    "passed": true,
+    "effect_size_h": 0.506265829880884,
+    "rejection_reason": null
   },
   "promotion_history": [
     "evaluated",
