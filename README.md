@@ -40,6 +40,13 @@ before evaluation and kept out of development. RepoAegis generated 4 predictions
 SWE-bench 4.1.0 Docker harness resolved 3 of them. Generation failures remain in the denominator,
 so the strict result is **3/8 (37.5%)**. The formal holdout recorded 387,775 model tokens: 179,328
 cache-hit input, 184,636 cache-miss input, and 23,811 output. This small fixed subset supports neither statistical-significance nor
+> **Benchmark status (2026-02)**: OpenAI deprecated SWE-bench Verified after an audit found
+defective test cases (59.4% of a reviewed subset) and training-data contamination, and recommends
+SWE-bench Pro. The 3/8 result above is retained as a historical, methodologically honest record
+(frozen protocol, official harness, failures in the denominator), not as a current capability
+claim. Authoritative evaluation is migrating to SWE-bench Pro with explicit contamination
+self-checks and a disjoint frozen holdout.
+
 automatic-promotion claims. See the [fixed-subset protocol](evaluation/swebench/README.md), the
 [redacted result](docs/evidence/swebench/holdout-v2-summary.json), and the
 [larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
@@ -85,6 +92,10 @@ checked in for both the [control-plane](docs/diagrams/aegisevo-control-plane.exc
 [promotion](docs/diagrams/aegisevo-promotion-governance.excalidraw) views.
 
 ## Reproducibility Evidence
+
+> **Direction endorsed by independent research**: Russo (2026),
+> *Govern the Repository, Not the Agent* (arXiv:2606.28235) — repository-level governance,
+> not per-agent evaluation.
 
 The canonical report is committed at
 [docs/evidence/phase-1a-demo.json](docs/evidence/phase-1a-demo.json).

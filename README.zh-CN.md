@@ -36,6 +36,13 @@ fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、
 387,775 个模型 token：179,328 个 cache-hit input、184,636 个 cache-miss input 和 23,811 个
 output token。
 该固定小样本不支持统计显著或自动晋升结论。详见[固定子集协议](evaluation/swebench/README.md)、
+
+> **基准状态（2026-02）**：OpenAI 在审计发现缺陷测试用例（抽查子集中 59.4%）与训练数据
+污染后弃用了 SWE-bench Verified，并推荐 SWE-bench Pro。上面的 3/8 结果保留为一段历史、方法论上
+诚实的记录（冻结协议、官方 harness、失败计入分母），不作为当前能力声明。权威评测正在迁移到
+SWE-bench Pro，并附带显式污染自检与不相交的冻结留出集。
+
+
 [脱敏结果](docs/evidence/swebench/holdout-v2-summary.json)和
 [三臂大规模评测教程](docs/operations/real-evaluation.md)。
 
@@ -76,6 +83,9 @@ Phase 1A 把 Rust 决策内核与 Python 评测器契约分离：
 [晋升治理](docs/diagrams/aegisevo-promotion-governance.excalidraw)。
 
 ## 可复现性证据
+
+> **独立研究背书方向**：Russo（2026），
+> 《治理仓库，而非治理 Agent》（arXiv:2606.28235）——仓库级治理，而非逐个 Agent 评测。
 
 规范报告已提交到 [docs/evidence/phase-1a-demo.json](docs/evidence/phase-1a-demo.json)。
 
