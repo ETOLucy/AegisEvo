@@ -30,21 +30,14 @@ fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、
 也不声称生产就绪。
 
 当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、官方 SWE-bench 报告导入、
-等预算实验臂、冻结 final 访问控制与确定性对比报告。8 个 SWE-bench Verified 任务在评测前预先
-冻结，且未用于开发调参。RepoAegis 生成 4 个预测，官方 SWE-bench 4.1.0 Docker harness 判定其中
-3 个 resolved；4 个生成失败仍计入分母，因此严格结果是 **3/8（37.5%）**。正式 holdout 共记录
-387,775 个模型 token：179,328 个 cache-hit input、184,636 个 cache-miss input 和 23,811 个
-output token。
-该固定小样本不支持统计显著或自动晋升结论。详见[固定子集协议](evaluation/swebench/README.md)、
+等预算实验臂、冻结 final 访问控制与确定性对比报告。**392 任务 SWE-bench Verified 生成
+campaign** 已于 2026-08-11 完成（166/392 = 42.3% 产出 patch，官方判分待进行）；见
+[L2 汇总](https://github.com/ETOLucy/RepoAegis/blob/main/docs/evidence/l2-generation-summary-20260811.json)。
 
 > **基准状态（2026-02）**：OpenAI 在审计发现缺陷测试用例（抽查子集中 59.4%）与训练数据
-污染后弃用了 SWE-bench Verified，并推荐 SWE-bench Pro。上面的 3/8 结果保留为一段历史、方法论上
-诚实的记录（冻结协议、官方 harness、失败计入分母），不作为当前能力声明。权威评测正在迁移到
-SWE-bench Pro，并附带显式污染自检与不相交的冻结留出集。
-
-
-[脱敏结果](docs/evidence/swebench/holdout-v2-summary.json)和
-[三臂大规模评测教程](docs/operations/real-evaluation.md)。
+污染后弃用了 SWE-bench Verified，并推荐 SWE-bench Pro。因此 AegisEvo 把 Verified 结果定位为
+方向性工程证据，而非排行榜或能力声明。权威评测正在迁移到 SWE-bench Pro，并附带显式污染自检
+与不相交的冻结留出集。详见[三臂大规模评测教程](docs/operations/real-evaluation.md)。
 
 ## 运行演示
 

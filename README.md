@@ -35,20 +35,15 @@ populations, modify model weights, or claim production readiness.
 
 The current branch also contains a provider-neutral live-model gateway, a structured single-agent
 harness, official SWE-bench report import, equal-budget experiment arms, frozen-final access
-controls, and deterministic comparative reporting. Eight SWE-bench Verified tasks were frozen
-before evaluation and kept out of development. RepoAegis generated 4 predictions; the official
-SWE-bench 4.1.0 Docker harness resolved 3 of them. Generation failures remain in the denominator,
-so the strict result is **3/8 (37.5%)**. The formal holdout recorded 387,775 model tokens: 179,328
-cache-hit input, 184,636 cache-miss input, and 23,811 output. This small fixed subset supports neither statistical-significance nor
+controls, and deterministic comparative reporting. A **392-task SWE-bench Verified generation
+campaign** completed on 2026-08-11 (166/392 = 42.3% patches produced; official grading pending);
+see [the L2 summary](https://github.com/ETOLucy/RepoAegis/blob/main/docs/evidence/l2-generation-summary-20260811.json).
+
 > **Benchmark status (2026-02)**: OpenAI deprecated SWE-bench Verified after an audit found
 defective test cases (59.4% of a reviewed subset) and training-data contamination, and recommends
-SWE-bench Pro. The 3/8 result above is retained as a historical, methodologically honest record
-(frozen protocol, official harness, failures in the denominator), not as a current capability
-claim. Authoritative evaluation is migrating to SWE-bench Pro with explicit contamination
-self-checks and a disjoint frozen holdout.
-
-automatic-promotion claims. See the [fixed-subset protocol](evaluation/swebench/README.md), the
-[redacted result](docs/evidence/swebench/holdout-v2-summary.json), and the
+SWE-bench Pro. AegisEvo therefore treats Verified results as directional engineering evidence,
+not as a leaderboard or capability claim. Authoritative evaluation is migrating to SWE-bench Pro
+with explicit contamination self-checks and a disjoint frozen holdout. See the
 [larger three-arm evaluation tutorial](docs/operations/real-evaluation.md).
 
 ## Run The Demo
