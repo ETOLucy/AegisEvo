@@ -38,8 +38,8 @@ def convert_instance(instance: dict[str, object], role: str) -> dict[str, object
     if role not in ROLES:
         raise ValueError("role is invalid")
     language = _text(instance, "language")
-    if language.casefold() != "rust":
-        raise ValueError("only Rust benchmark records are supported")
+    if language.casefold() not in ("rust", "python"):
+        raise ValueError("only Rust and Python benchmark records are supported")
     organization = _text(instance, "org")
     repository = _text(instance, "repo")
     target_commit = _text(instance, "base_commit")
@@ -53,24 +53,24 @@ def convert_instance(instance: dict[str, object], role: str) -> dict[str, object
         not isinstance(test_command, list)
         or not test_command
         or not all(isinstance(value, str) and value for value in test_command)
-        or test_command[0] != "cargo"
+        or test_command[0] not in ("cargo", "python", "pytest", "pip")
     ):
-        raise ValueError("test_command must be a non-empty cargo command")
+        raise ValueError("test_command must be a non-empty cargo/python/pytest/pip command")
     arguments = cast(list[str], test_command)[1:]
     setup_commands = instance["setup_commands"]
     if not isinstance(setup_commands, list):
-        raise TypeError("setup_commands must be a list of cargo commands")
+        raise TypeError("setup_commands must be a list of cargo/python/pytest/pip commands")
     setup_actions: list[dict[str, object]] = []
     for command in setup_commands:
         if (
             not isinstance(command, list)
             or len(command) < 2
             or not all(isinstance(value, str) and value for value in command)
-            or command[0] != "cargo"
+            or command[0] not in ("cargo", "python", "pytest", "pip")
         ):
-            raise ValueError("setup_commands must contain only non-empty cargo commands")
+            raise ValueError("setup_commands must contain only non-empty cargo/python/pytest/pip commands")
         setup_actions.append(
-            {"tool": "cargo", "arguments": cast(list[str], command)[1:]}
+            {"tool": command[0], "arguments": cast(list[str], command)[1:]}
         )
     return {
         "schema_version": "benchmark-case/v1",
@@ -81,12 +81,12 @@ def convert_instance(instance: dict[str, object], role: str) -> dict[str, object
             "organization": organization,
             "repository": repository,
             "pull_number": pull_number,
-            "language": "rust",
+            "language": language,
         },
         "target_commit": target_commit,
         "platform": "linux",
         "setup_actions": setup_actions,
-        "official_test": {"tool": "cargo", "arguments": arguments},
+        "official_test": {"tool": test_command[0], "arguments": arguments},
         "test_patch": test_patch,
         "gold_patch": gold_patch,
         "content_digests": {
@@ -123,3 +123,6 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
+
+

@@ -21,6 +21,10 @@ pub enum EvaluationCaseRoleV1 {
 #[serde(rename_all = "snake_case")]
 pub enum BenchmarkToolV1 {
     Cargo,
+    Python,
+    Pip,
+    Pytest,
+    Shell,
 }
 
 #[derive(Clone, Debug, Deserialize, Eq, JsonSchema, PartialEq, Serialize)]
@@ -183,3 +187,5 @@ fn write_schema<T: Serialize>(
     let path = output_dir.join(name);
     fs::write(&path, bytes).map_err(|source| ProtocolError::Write { path, source })
 }
+
+

@@ -24,14 +24,11 @@
 内核提供内容寻址候选基因组、受 schema 限制的变异与交叉、不可变 lineage DAG、带门禁的语义
 质量-多样性归档、配对统计比较与受治理的晋升迁移。
 
-已入库的 fixture 评测 **8 个用例** 中的 **12 个候选**，填充 **4 个病理 niche**，拒绝一个
-高分不安全候选，并记录统计门禁的 challenger→canary→active→rollback 生命周期。这些是确定性
-fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、不进化评测器种群、不修改模型权重、
+已入库的 fixture 评测完成确定性评测，拒绝一个高分不安全候选，并记录统计门禁的 challenger→canary→active→rollback 生命周期。这些是确定性 fixture 结果。Phase 1B 不衡量模型质量提升、不调用在线模型、不进化评测器种群、不修改模型权重、
 也不声称生产就绪。
 
 当前分支还包含 provider 中立在线模型网关、结构化单 Agent harness、官方 SWE-bench 报告导入、
-等预算实验臂、冻结 final 访问控制与确定性对比报告。**392 任务 SWE-bench Verified 生成
-campaign** 已于 2026-08-11 完成（166/392 = 42.3% 产出 patch，官方判分待进行）；见
+等预算实验臂、冻结 final 访问控制与确定性对比报告。SWE-bench Verified 生成 campaign 已于 2026-08-11 完成（产出 patch，官方判分待进行）；见
 [L2 汇总](https://github.com/ETOLucy/RepoAegis/blob/main/docs/evidence/l2-generation-summary-20260811.json)。
 
 > **基准状态（2026-02）**：OpenAI 在审计发现缺陷测试用例（抽查子集中 59.4%）与训练数据
@@ -77,8 +74,6 @@ Phase 1A 把 Rust 决策内核与 Python 评测器契约分离：
 
 ## 可复现性证据
 
-> **独立研究背书方向**：Russo（2026），
-> 《治理仓库，而非治理 Agent》（arXiv:2606.28235）——仓库级治理，而非逐个 Agent 评测。
 
 规范报告已提交到 [docs/evidence/phase-1a-demo.json](docs/evidence/phase-1a-demo.json)。
 

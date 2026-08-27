@@ -133,7 +133,7 @@ impl RepoAegisAdapter for HttpRepoAegisAdapter {
         };
         let response = self
             .client
-            .post(format!("{}/v1/tasks/{task_id}/approval", self.base_url))
+            .post(format!("{}/v1/tasks/{task_id}/approve", self.base_url))
             .bearer_auth(token)
             .json(&request)
             .send()

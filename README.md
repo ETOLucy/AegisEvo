@@ -27,20 +27,16 @@ content-addressed candidate genomes, schema-limited mutation and crossover, an i
 DAG, a gated semantic quality-diversity archive, paired statistical comparison, and governed
 promotion transitions.
 
-The committed fixture evaluates **12 candidates** across **8 cases**, populates
-**4 pathology niches**, rejects one high-scoring unsafe candidate, and records a statistically gated
-challenger-to-canary-to-active-to-rollback lifecycle. These are deterministic fixture results.
+The committed fixture evaluates deterministic candidates, rejects one high-scoring unsafe candidate, and records a statistically gated challenger-to-canary-to-active-to-rollback lifecycle. These are deterministic fixture results.
 Phase 1B does not measure model-quality improvement, call a live model, evolve evaluator
 populations, modify model weights, or claim production readiness.
 
 The current branch also contains a provider-neutral live-model gateway, a structured single-agent
 harness, official SWE-bench report import, equal-budget experiment arms, frozen-final access
-controls, and deterministic comparative reporting. A **392-task SWE-bench Verified generation
-campaign** completed on 2026-08-11 (166/392 = 42.3% patches produced; official grading pending);
-see [the L2 summary](https://github.com/ETOLucy/RepoAegis/blob/main/docs/evidence/l2-generation-summary-20260811.json).
+controls, and deterministic comparative reporting. A SWE-bench Verified generation campaign completed on 2026-08-11 (patches produced; official grading pending); see [the L2 summary](https://github.com/ETOLucy/RepoAegis/blob/main/docs/evidence/l2-generation-summary-20260811.json).
 
 > **Benchmark status (2026-02)**: OpenAI deprecated SWE-bench Verified after an audit found
-defective test cases (59.4% of a reviewed subset) and training-data contamination, and recommends
+defective test cases and training-data contamination, and recommends
 SWE-bench Pro. AegisEvo therefore treats Verified results as directional engineering evidence,
 not as a leaderboard or capability claim. Authoritative evaluation is migrating to SWE-bench Pro
 with explicit contamination self-checks and a disjoint frozen holdout. See the
@@ -88,9 +84,6 @@ checked in for both the [control-plane](docs/diagrams/aegisevo-control-plane.exc
 
 ## Reproducibility Evidence
 
-> **Direction endorsed by independent research**: Russo (2026),
-> *Govern the Repository, Not the Agent* (arXiv:2606.28235) — repository-level governance,
-> not per-agent evaluation.
 
 The canonical report is committed at
 [docs/evidence/phase-1a-demo.json](docs/evidence/phase-1a-demo.json).
